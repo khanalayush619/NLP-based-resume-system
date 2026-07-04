@@ -1,14 +1,15 @@
-from fastapi import FastAPI, UploadFile, File
-from sentence_transformers import SentenceTransformer
-from sklearn.metrics.pairwise import cosine_similarity
-from sklearn.feature_extraction.text import TfidfVectorizer
-import pickle
-import pdfplumber
-import docx
-import spacy
 import io
+import pickle
 import re
+
+import docx
 import numpy as np
+import pdfplumber
+import spacy
+from fastapi import FastAPI, File, UploadFile
+from sentence_transformers import SentenceTransformer
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
 
 app = FastAPI()
 
@@ -17,7 +18,7 @@ print("Loading spaCy model...")
 nlp = spacy.load("en_core_web_sm")
 
 print("Loading sentence transformer model...")
-sentence_model = SentenceTransformer('all-MiniLM-L6-v2')
+sentence_model = SentenceTransformer("all-MiniLM-L6-v2")
 
 print("Loading trained SVM model...")
 with open("model.pkl", "rb") as f:
@@ -31,46 +32,127 @@ print("All models loaded successfully!")
 
 # ─── Skills list ─────────────────────────────────────
 SKILLS_LIST = [
-    "python", "java", "javascript", "typescript", "c++", "c#", "php",
-    "ruby", "swift", "kotlin", "go", "rust", "scala", "r", "matlab",
-    "html", "css", "react", "angular", "vue", "node", "express",
-    "django", "flask", "fastapi", "spring", "laravel", "next.js",
-    "tailwind", "bootstrap", "jquery", "webpack", "vite",
-    "sql", "postgresql", "mysql", "mongodb", "redis", "sqlite",
-    "oracle", "cassandra", "elasticsearch", "firebase",
-    "aws", "azure", "gcp", "docker", "kubernetes", "jenkins",
-    "git", "github", "gitlab", "linux", "nginx", "terraform",
-    "machine learning", "deep learning", "nlp", "data analysis",
-    "tensorflow", "pytorch", "scikit-learn", "pandas", "numpy",
-    "matplotlib", "data science", "computer vision", "opencv",
-    "visual studio code", "postman", "figma", "jira",
-    "rest api", "graphql", "microservices", "agile", "scrum",
-    "communication", "leadership", "teamwork", "project management"
+    "python",
+    "java",
+    "javascript",
+    "typescript",
+    "c++",
+    "c#",
+    "php",
+    "ruby",
+    "swift",
+    "kotlin",
+    "go",
+    "rust",
+    "scala",
+    "r",
+    "matlab",
+    "html",
+    "css",
+    "react",
+    "angular",
+    "vue",
+    "node",
+    "express",
+    "django",
+    "flask",
+    "fastapi",
+    "spring",
+    "laravel",
+    "next.js",
+    "tailwind",
+    "bootstrap",
+    "jquery",
+    "webpack",
+    "vite",
+    "sql",
+    "postgresql",
+    "mysql",
+    "mongodb",
+    "redis",
+    "sqlite",
+    "oracle",
+    "cassandra",
+    "elasticsearch",
+    "firebase",
+    "aws",
+    "azure",
+    "gcp",
+    "docker",
+    "kubernetes",
+    "jenkins",
+    "git",
+    "github",
+    "gitlab",
+    "linux",
+    "nginx",
+    "terraform",
+    "machine learning",
+    "deep learning",
+    "nlp",
+    "data analysis",
+    "tensorflow",
+    "pytorch",
+    "scikit-learn",
+    "pandas",
+    "numpy",
+    "matplotlib",
+    "data science",
+    "computer vision",
+    "opencv",
+    "visual studio code",
+    "postman",
+    "figma",
+    "jira",
+    "rest api",
+    "graphql",
+    "microservices",
+    "agile",
+    "scrum",
+    "communication",
+    "leadership",
+    "teamwork",
+    "project management",
 ]
 
 # ─── Section headers ──────────────────────────────────
 SECTION_HEADERS = {
     "skills": [
-        "skill", "technical skill", "core competenc",
-        "technology", "tools", "expertise", "proficienc"
+        "skill",
+        "technical skill",
+        "core competenc",
+        "technology",
+        "tools",
+        "expertise",
+        "proficienc",
     ],
     "projects": [
-        "project", "personal project", "academic project",
-        "work project", "portfolio", "development"
+        "project",
+        "personal project",
+        "academic project",
+        "work project",
+        "portfolio",
+        "development",
     ],
     "experience": [
-        "experience", "work experience", "employment",
-        "work history", "professional experience", "internship"
+        "experience",
+        "work experience",
+        "employment",
+        "work history",
+        "professional experience",
+        "internship",
     ],
     "education": [
-        "education", "academic", "qualification",
-        "degree", "certification", "course"
+        "education",
+        "academic",
+        "qualification",
+        "degree",
+        "certification",
+        "course",
     ],
-    "summary": [
-        "summary", "objective", "profile",
-        "about", "introduction", "overview"
-    ]
+    "summary": ["summary", "objective", "profile", "about", "introduction", "overview"],
 }
+
 
 # ─── Helper functions ─────────────────────────────────
 def extract_text_from_file(contents: bytes, filename: str) -> str:
@@ -85,13 +167,14 @@ def extract_text_from_file(contents: bytes, filename: str) -> str:
             text += para.text + "\n"
     return text
 
+
 def clean_text(text: str) -> str:
     if not isinstance(text, str):
         return ""
-    text = re.sub(r'http\S+|www\S+', '', text)
-    text = re.sub(r'\S+@\S+', '', text)
-    text = re.sub(r'[^a-zA-Z\s]', ' ', text)
-    text = re.sub(r'\s+', ' ', text).strip()
+    text = re.sub(r"http\S+|www\S+", "", text)
+    text = re.sub(r"\S+@\S+", "", text)
+    text = re.sub(r"[^a-zA-Z\s]", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
     text = text.lower()
     doc = nlp(text)
     tokens = [
@@ -104,15 +187,20 @@ def clean_text(text: str) -> str:
     ]
     return " ".join(tokens)
 
+
 def extract_skills(text: str) -> list:
     text_lower = text.lower()
     return [skill for skill in SKILLS_LIST if skill in text_lower]
 
+
 def extract_entities(text: str) -> dict:
     doc = nlp(text)
     entities = {
-        "names": [], "organizations": [],
-        "locations": [], "dates": [], "other": []
+        "names": [],
+        "organizations": [],
+        "locations": [],
+        "dates": [],
+        "other": [],
     }
     for ent in doc.ents:
         if ent.label_ == "PERSON":
@@ -127,12 +215,14 @@ def extract_entities(text: str) -> dict:
             entities["other"].append(ent.text)
     return entities
 
+
 def classify_resume(text: str) -> str:
     cleaned = clean_text(text)
     vector = tfidf_vectorizer.transform([cleaned])
     prediction = svm_model.predict(vector)
     category = label_encoder.inverse_transform(prediction)[0]
     return category
+
 
 def extract_sections(text: str) -> dict:
     sections = {
@@ -141,9 +231,9 @@ def extract_sections(text: str) -> dict:
         "experience": "",
         "education": "",
         "summary": "",
-        "other": ""
+        "other": "",
     }
-    lines = text.split('\n')
+    lines = text.split("\n")
     current_section = "other"
     for line in lines:
         line_lower = line.lower().strip()
@@ -158,6 +248,7 @@ def extract_sections(text: str) -> dict:
             sections[current_section] += line + "\n"
     return sections
 
+
 def semantic_similarity(text1: str, text2: str) -> float:
     """Compute semantic similarity using sentence transformers"""
     if not text1.strip() or not text2.strip():
@@ -166,11 +257,14 @@ def semantic_similarity(text1: str, text2: str) -> float:
     sim = cosine_similarity([embeddings[0]], [embeddings[1]])[0][0]
     return float(sim)
 
+
 # ─── API Endpoints ────────────────────────────────────
+
 
 @app.get("/health")
 def health_check():
     return {"status": "ok", "model": "sentence-transformers + SVM"}
+
 
 @app.post("/api/parse/cv")
 async def parse_resume(file: UploadFile = File(...)):
@@ -193,13 +287,14 @@ async def parse_resume(file: UploadFile = File(...)):
         "entities": entities,
         "predicted_category": category,
         "sections": {
-            "skills":     sections["skills"][:200],
-            "projects":   sections["projects"][:200],
+            "skills": sections["skills"][:200],
+            "projects": sections["projects"][:200],
             "experience": sections["experience"][:200],
-            "summary":    sections["summary"][:200]
+            "summary": sections["summary"][:200],
         },
-        "word_count": len(raw_text.split())
+        "word_count": len(raw_text.split()),
     }
+
 
 @app.post("/api/parse/job")
 async def parse_job(data: dict):
@@ -211,32 +306,44 @@ async def parse_job(data: dict):
     return {
         "required_skills": skills,
         "experience_level": "Entry Level",
-        "cleaned_text": cleaned
+        "cleaned_text": cleaned,
     }
+
 
 @app.post("/api/match")
 async def match_cv_job(data: dict):
-    cv_text          = data.get("cv_text", "")
-    job_description  = data.get("job_description", "")
-    cv_skills        = data.get("skills", [])
-    required_skills  = data.get("required_skills", [])
+    cv_text = data.get("cv_text", "")
+    job_description = data.get("job_description", "")
+    cv_skills = data.get("skills", [])
+    required_skills = data.get("required_skills", [])
+    weights = data.get("weights", {})
+
+    # Custom weights from recruiter (fall back to defaults)
+    w_skills = weights.get("skills", 0.25)
+    w_projects = weights.get("projects", 0.40)
+    w_experience = weights.get("experience", 0.20)
+    w_education = weights.get("education", 0.15)
+    w_sections = weights.get("sections", 0.40)
+    w_skillmatch = weights.get("skillmatch", 0.60)
 
     # Extract CV sections
     sections = extract_sections(cv_text)
 
     # Semantic similarity for each section vs JD
-    skills_sim   = semantic_similarity(sections["skills"],   job_description)
+    skills_sim = semantic_similarity(sections["skills"], job_description)
     projects_sim = semantic_similarity(sections["projects"], job_description)
-    exp_sim      = semantic_similarity(sections["experience"], job_description)
-    summary_sim  = semantic_similarity(sections["summary"],  job_description)
-    full_sim     = semantic_similarity(cv_text,              job_description)
+    exp_sim = semantic_similarity(sections["experience"], job_description)
+    education_sim = semantic_similarity(sections["education"], job_description)
+    summary_sim = semantic_similarity(sections["summary"], job_description)
+    full_sim = semantic_similarity(cv_text, job_description)
 
-    # Weighted section score (projects weighted highest)
+    # Weighted section score using recruiter's weights
     section_score = (
-        skills_sim   * 0.25 +
-        projects_sim * 0.40 +
-        exp_sim      * 0.20 +
-        summary_sim  * 0.15
+        skills_sim * w_skills
+        + projects_sim * w_projects
+        + exp_sim * w_experience
+        + education_sim * w_education
+        + summary_sim * (1.0 - w_skills - w_projects - w_experience - w_education)
     )
 
     # Fall back to full similarity if sections not detected
@@ -244,21 +351,20 @@ async def match_cv_job(data: dict):
         section_score = full_sim
 
     # Skill overlap
-    cv_skills_lower       = [s.lower() for s in cv_skills]
+    cv_skills_lower = [s.lower() for s in cv_skills]
     required_skills_lower = [s.lower() for s in required_skills]
 
     if required_skills_lower:
-        matched        = [s for s in required_skills_lower if s in cv_skills_lower]
-        skill_overlap  = len(matched) / len(required_skills_lower)
-        missing_skills = [s for s in required_skills_lower
-                         if s not in cv_skills_lower]
+        matched = [s for s in required_skills_lower if s in cv_skills_lower]
+        skill_overlap = len(matched) / len(required_skills_lower)
+        missing_skills = [s for s in required_skills_lower if s not in cv_skills_lower]
     else:
-        skill_overlap  = 1.0
+        skill_overlap = 1.0
         missing_skills = []
 
-    # Final composite score
-    composite_score = (section_score * 0.40) + (skill_overlap * 0.60)
-    is_eligible     = composite_score >= 0.65
+    # Final composite score using recruiter's section/skill balance
+    composite_score = (section_score * w_sections) + (skill_overlap * w_skillmatch)
+    is_eligible = composite_score >= 0.65
 
     # Classify CV
     cv_category = classify_resume(cv_text)
@@ -266,15 +372,15 @@ async def match_cv_job(data: dict):
     return {
         "cosine_similarity": float(full_sim),
         "section_scores": {
-            "skills":     float(skills_sim),
-            "projects":   float(projects_sim),
+            "skills": float(skills_sim),
+            "projects": float(projects_sim),
             "experience": float(exp_sim),
-            "summary":    float(summary_sim)
+            "summary": float(summary_sim),
         },
-        "section_score":   float(section_score),
-        "skill_overlap":   float(skill_overlap),
-        "final_score":     float(composite_score),
-        "missing_skills":  missing_skills,
-        "is_eligible":     bool(is_eligible),
-        "cv_category":     cv_category
+        "section_score": float(section_score),
+        "skill_overlap": float(skill_overlap),
+        "final_score": float(composite_score),
+        "missing_skills": missing_skills,
+        "is_eligible": bool(is_eligible),
+        "cv_category": cv_category,
     }

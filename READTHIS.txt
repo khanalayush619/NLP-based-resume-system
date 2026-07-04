@@ -1,0 +1,1342 @@
+================================================================================
+  RESUME MATCH AI — NLP-BASED RESUME SCREENING & JOB RECOMMENDATION SYSTEM
+  Complete Project Guide v2.0
+================================================================================
+
+  Pokhara University | Bachelor of Computer Engineering | May 2026
+
+  Team:
+    - Ayush Khanal     (Frontend + Database)
+    - Nischal Bhandari (Backend - Node.js/Express)
+    - Aaditya Baral    (NLP/ML - Python)
+    - Samyog Sapkota   (DevOps + Testing)
+
+  Project Repository:
+    https://github.com/khanalayush619/NLP-based-resume-system
+
+================================================================================
+TABLE OF CONTENTS
+================================================================================
+  1.  PROBLEM STATEMENT
+  2.  HOW OUR SYSTEM SOLVES IT
+  3.  SYSTEM ARCHITECTURE (How It Works)
+  4.  NLP PIPELINE (How We Analyze Resumes)
+  5.  MATCHING ALGORITHM (How We Score Candidates)
+  6.  RECOMMENDATION ENGINE (How We Guide Users)
+  7.  EMAIL NOTIFICATION LOGIC
+  8.  WEBSOCKET NOTIFICATION SYSTEM (Real-Time Alerts)
+  9.  COMPLETED vs REMAINING
+  10. V2 — INDUSTRY-SCALE UPGRADES
+  11. PROFESSOR Q&A — Questions & Best Answers
+  12. FULL WORKFLOW DIAGRAM
+  13. DEPLOYMENT ARCHITECTURE
+  14. SYSTEM REQUIREMENTS (PC Specifications)
+  15. KEY METRICS TO REMEMBER
+  16. USER-SUGGESTED UPGRADES & IMPLEMENTATION STATUS
+  17. TECHNICAL ANALYSIS & EXPERT RECOMMENDATIONS
+
+
+================================================================================
+1. PROBLEM STATEMENT
+================================================================================
+
+  The Recruitment Bottleneck
+  --------------------------
+  Every year, companies receive hundreds — sometimes thousands — of resumes
+  for a single job opening. HR teams manually read through each one, which:
+
+    a) Takes too long    -> A single recruiter spends 6-8 hours screening
+                            100 resumes. For 500+ applicants, that's days
+                            of wasted labor.
+
+    b) Is inconsistent   -> Two recruiters evaluating the same resume often
+                            give different scores. Subjectivity and bias
+                            creep into hiring decisions.
+
+    c) Lacks depth       -> Most screening is keyword-matching only. A resume
+                            that says "I built a recommendation engine using
+                            Python" and one that says "Python" are treated
+                            the same, even though the first candidate is
+                            clearly stronger.
+
+    d) Ignores the candidate -> Job seekers submit their resume into a
+                            black hole. They never learn what skills they're
+                            missing or why they weren't shortlisted.
+
+    e) Expensive for SMBs -> Enterprise Applicant Tracking Systems (ATS) like
+                            Greenhouse or Lever cost thousands per month.
+                            Small businesses in Nepal and similar markets
+                            cannot afford them.
+
+  The Gap
+  -------
+  There is no affordable, open-source, NLP-powered screening tool that:
+    - Understands resume content semantically (not just keywords)
+    - Classifies resumes into job categories automatically
+    - Provides ranked, transparent candidate lists
+    - Gives job seekers actionable skill gap feedback
+    - Delivers real-time and email notifications
+    - Works offline or with minimal infrastructure
+
+
+================================================================================
+2. HOW OUR SYSTEM SOLVES IT
+================================================================================
+
+  Our system (ResumeMatch AI) solves each problem directly:
+
+  +--------------------------+--------------------------------------------------+
+  | Problem                  | Our Solution                                     |
+  +--------------------------+--------------------------------------------------+
+  | Screening is slow        | NLP processes a resume in <2 seconds.            |
+  |                          | 100 resumes = ~3 minutes vs 6-8 hours.           |
+  +--------------------------+--------------------------------------------------+
+  | Inconsistent scoring     | Algorithm applies the SAME formula to every      |
+  |                          | candidate. Zero subjectivity.                    |
+  +--------------------------+--------------------------------------------------+
+  | Shallow keyword match    | Sentence Transformers understand SEMANTIC        |
+  |                          | meaning. "Built ML models" approx = "trained     |
+  |                          | neural networks" even though words differ.       |
+  +--------------------------+--------------------------------------------------+
+  | No feedback to job       | Dashboard shows exact missing skills +           |
+  | seekers                  | frequency-weighted career recommendations.       |
+  |                          | Real-time WebSocket popups for new matches.      |
+  +--------------------------+--------------------------------------------------+
+  | Expensive ATS tools      | Open-source. Runs on any machine with Node.js,   |
+  |                          | Python 3.11+. Supabase free tier for DB.         |
+  +--------------------------+--------------------------------------------------+
+  | Org bulk CV handling     | Organisations upload ZIP file -> all CVs are     |
+  |                          | parsed, matched against all jobs, results shown  |
+  |                          | in dashboard with scores. No individual          |
+  |                          | registration needed for bulk candidates.          |
+  +--------------------------+--------------------------------------------------+
+  | Recruiter customization  | Recruiters can adjust weight sliders per job:    |
+  |                          | how much skills vs projects vs experience vs     |
+  |                          | education matter in the score.                   |
+  +--------------------------+--------------------------------------------------+
+  | Application tracking     | Full lifecycle: applied -> shortlisted ->        |
+  |                          | interviewed -> hired/rejected. Status change     |
+  |                          | triggers email + WebSocket to applicant.         |
+  +--------------------------+--------------------------------------------------+
+  | On-demand matching       | Users apply to specific jobs; matching runs      |
+  |                          | only for that user+job pair. No more auto-       |
+  |                          | matching all users for every job posted.         |
+  +--------------------------+--------------------------------------------------+
+
+
+================================================================================
+3. SYSTEM ARCHITECTURE (How It Works)
+================================================================================
+
+  Three independent services + one cloud database:
+
+  +---------------------------------------------------------------------+
+  |              FRONTEND (React 19 + Vite 8 + Tailwind CSS 4)          |
+  |              Port 5173                                               |
+  |                                                                     |
+  |    Login | Register | Upload CV | Dashboard | Post Job              |
+  |    Bulk CV Upload | CV Upload | Profile Dropdown                    |
+  |    Socket.io Client (real-time notifications)                       |
+  |    CSV Export | Loading Skeletons | Premium flat-solid UI           |
+  +---------------------------+-----------------------------------------+
+                              |  HTTP REST (Axios) + WebSocket
+                              v
+  +---------------------------------------------------------------------+
+  |              BACKEND (Node.js + Express 4)                          |
+  |              Port 3000                                               |
+  |                                                                     |
+  |  JWT Auth -> Route Handlers -> Business Logic -> DB Queries        |
+  |  Socket.io Server (WebSocket for real-time alerts)                 |
+  |  Nodemailer (Email via Gmail SMTP)                                  |
+  |  Multer (file uploads: CVs, ZIP archives)                          |
+  |  Groq LLM Integration (Llama 3 70B for AI insights)               |
+  |  AI Career Roadmap (Groq-powered personalized learning path)     |
+  |                                                                     |
+  |  Key routes:                                                        |
+  |    POST /api/auth/register      POST /api/auth/login               |
+  |    POST /api/cv/upload           POST /api/cv/bulk-upload          |
+  |    POST /api/jobs                POST /api/jobs/:id/apply          |
+  |    GET  /api/match/user          GET  /api/match/candidates/:jobId |
+  |    GET  /api/applications/job/:jobId                               |
+  |    PUT  /api/applications/:id/status                               |
+  |    GET  /api/recommendations/:userId                               |
+  |    GET  /api/llm/explain-match/:matchId                            |
+  |    GET  /api/llm/careers                                           |
+  |    POST /api/llm/career-roadmap                                    |
+  |    GET  /api/llm/status                                            |
+  +-------------------+-------------------+-----------------------------+
+                      |                   |
+                      v                   v
+  +----------------------------------+  +-----------------------------+
+  |  NLP SERVICE (Python/FastAPI)   |  |  DATABASE (Supabase/PG)     |
+  |  Port 8000                       |  |  Cloud-hosted PostgreSQL    |
+  |                                  |  |                              |
+  |  /api/parse/cv                   |  |  10 tables:                 |
+  |  /api/parse/job                  |  |  - users                    |
+  |  /api/match                      |  |  - organisations            |
+  |  /health                         |  |  - cvs                      |
+  |                                  |  |  - job_vacancies (w/       |
+  |  Models loaded at boot:          |  |    weight columns)          |
+  |  - spaCy en_core_web_sm         |  |  - job_applications (w/     |
+  |  - sentence-transformers         |  |    status tracking)         |
+  |  - SVM classifier (.pkl)        |  |  - match_results            |
+  |  - TF-IDF vectorizer (.pkl)     |  |  - recommendations          |
+  |  - Label encoder (.pkl)         |  |  - notifications            |
+  +----------------------------------+  |  - bulk_imports             |
+                                         +-----------------------------+
+
+  Communication Flow:
+    Frontend <-> Backend: HTTP REST + WebSocket (Socket.io)
+    Backend <-> NLP Service: HTTP REST only
+    Backend <-> Database: SQL via pg library
+    Backend <-> Groq API: HTTP REST (for AI insights)
+
+
+================================================================================
+4. NLP PIPELINE (How We Analyze Resumes)
+================================================================================
+
+  This is the CORE of our project. When a user uploads a resume, this is
+  exactly what happens step-by-step:
+
+  Step 1 — Text Extraction
+  -------------------------
+  File type detection -> extract raw text:
+    - PDF  -> pdfplumber (extracts text page-by-page)
+    - DOCX -> python-docx (iterates over paragraphs)
+
+  If neither format -> return error "Only PDF or DOCX files supported"
+
+  Step 2 — Text Cleaning (preprocessing)
+  ----------------------------------------
+  a) Remove URLs (http://..., www...)
+  b) Remove email addresses
+  c) Remove special characters (keep only a-z, A-Z, spaces)
+  d) Collapse multiple spaces into one
+  e) Convert to lowercase
+  f) spaCy NLP pipeline:
+     - Tokenize into words
+     - Lemmatize (convert "running" -> "run", "developed" -> "develop")
+     - Remove stop words (the, a, an, is, etc.)
+     - Remove punctuation
+     - Remove tokens shorter than 3 characters
+
+  Why lemmatization matters:
+    "developed", "developing", "development" -> all become "develop"
+    This means our TF-IDF vectorizer sees them as the SAME word,
+    improving matching accuracy.
+
+  Step 3 — Skill Extraction
+  --------------------------
+  We maintain a hardcoded list of 80+ skills (SKILLS_LIST in main.py):
+
+    Languages:         python, java, javascript, typescript, c++, go, rust...
+    Web:               react, angular, vue, django, flask, tailwind...
+    Databases:         sql, postgresql, mongodb, redis, firebase...
+    Cloud/DevOps:      aws, azure, gcp, docker, kubernetes, jenkins...
+    AI/ML:             machine learning, deep learning, tensorflow, pytorch...
+    Soft Skills:       communication, leadership, teamwork, project mgmt...
+
+  Method: Simple substring matching on the LOWERED raw text.
+    e.g. If "Machine Learning" appears anywhere in the resume -> skill detected.
+
+  Limitation: This is dictionary-based, not learned. If a skill is NOT in
+  our list, we won't detect it. V2 should use NER + knowledge base or LLM.
+
+  Step 4 — Named Entity Recognition (NER)
+  ----------------------------------------
+  Using spaCy's pre-trained model (en_core_web_sm), we extract:
+
+    PERSON  -> Candidate's name
+    ORG     -> Previous companies, universities
+    GPE/LOC -> Locations (cities, countries)
+    DATE    -> Employment dates, graduation years
+
+  Step 5 — Section Detection
+  ---------------------------
+  Resume sections are identified by heading keywords:
+
+    SKILLS section     <- "Skills", "Technical Skills", "Core Competencies"
+    PROJECTS section   <- "Projects", "Academic Projects", "Portfolio"
+    EXPERIENCE section <- "Experience", "Work Experience", "Internship"
+    EDUCATION section  <- "Education", "Academic Qualifications", "Degree"
+    SUMMARY section    <- "Summary", "Objective", "Profile", "About Me"
+
+  Algorithm:
+    - Split resume into lines
+    - For each line, check if it matches any section header keyword
+    - If yes, switch current section context
+    - All subsequent lines go into that section until a new header found
+
+  Why this matters:
+    The matching algorithm gives different weights to different sections.
+    Projects (40%) weigh more than Summary (15%). If we can't detect
+    sections, we fall back to full-text similarity.
+
+  Step 6 — Resume Classification (SVM)
+  -------------------------------------
+  After cleaning, we classify the resume into ONE of 24 job categories:
+
+    ACCOUNTANT, ADVOCATE, AGRICULTURE, APPAREL, ARTS, AUTOMOBILE,
+    AVIATION, BANKING, BPO, BUSINESS-DEVELOPMENT, CHEF, CONSTRUCTION,
+    CONSULTANT, DESIGNER, DIGITAL-MEDIA, ENGINEERING, FINANCE, FITNESS,
+    HEALTHCARE, HR, INFORMATION-TECHNOLOGY, PUBLIC-RELATIONS, SALES, TEACHER
+
+  Training pipeline (train_model.py):
+    a) Load Kaggle Resume Dataset (data/Resume.csv) — 962 resumes after
+       filtering categories with <30 samples
+    b) Clean text (same as Step 2)
+    c) TF-IDF Vectorization:
+       - max_features=15000
+       - ngram_range=(1,3) — captures phrases like "machine learning"
+       - sublinear_tf=True — reduces impact of very frequent words
+       - min_df=2 — ignore words appearing in only 1 document
+    d) Train Linear Support Vector Classifier (LinearSVC):
+       - C=2.0 (regularization strength)
+       - max_iter=3000
+       - class_weight='balanced' (handles imbalanced categories)
+    e) Accuracy: ~73% on test set (20% holdout)
+
+  Why SVM over Deep Learning?
+    - Small dataset (~962 resumes) — neural networks need 10,000+ samples
+    - SVM works well with high-dimensional sparse data (TF-IDF vectors)
+    - Fast inference — milliseconds per resume
+
+  Step 7 — TF-IDF Vectorization (for matching fallback)
+  ---------------------------------------------
+  TF-IDF = Term Frequency * Inverse Document Frequency
+
+    Term Frequency: How often a word appears in THIS document
+      TF = (number of times term appears) / (total terms in document)
+
+    Inverse Document Frequency: How RARE a word is across ALL documents
+      IDF = log(total documents / number of documents containing term)
+
+  This means:
+    - Words like "Python" appearing multiple times in a resume get HIGH TF-IDF
+    - Common words across ALL resumes get LOW IDF (not discriminative)
+    - Rare but relevant skills get HIGH weight
+
+  Step 8 — Semantic Matching (Sentence Transformers)
+  ---------------------------------------------------
+  This is the most sophisticated part of our pipeline.
+
+  What is a Sentence Transformer?
+    BERT-based neural network trained on millions of sentence pairs to
+    understand semantic meaning. "all-MiniLM-L6-v2" is a lightweight
+    version (80MB) that maps sentences to 384-dimensional vectors.
+
+  How it works:
+    - Encode CV text -> 384-number vector
+    - Encode Job Description -> 384-number vector
+    - Compute Cosine Similarity between the two vectors
+
+  Cosine Similarity formula:
+    similarity = (A . B) / (||A|| x ||B||)
+
+    Where A and B are the 384-dimensional vectors.
+    Result is always between -1 and 1. We take 0 to 1 (positive space).
+
+  Why Sentence Transformers > TF-IDF for matching:
+    TF-IDF: "I know Python" and "I am proficient in Python" -> different vecs
+    SBERT:  Both map to similar vectors because the MEANING is the same.
+
+
+================================================================================
+5. MATCHING ALGORITHM (How We Score Candidates)
+================================================================================
+
+  This is the FORMULA that produces the final match score:
+
+  +-----------------------------------------------------------------------+
+  |                                                                       |
+  |   section_score = w_skills x skills_sim + w_projects x projects_sim  |
+  |                  + w_experience x exp_sim + w_education x edu_sim    |
+  |                  + (1-sum) x summary_sim                              |
+  |                                                                       |
+  |   skill_overlap = matched_skills / total_required_skills              |
+  |                                                                       |
+  |   composite_score = w_sections x section_score                        |
+  |                   + w_skillmatch x skill_overlap                      |
+  |                                                                       |
+  |   is_eligible = composite_score >= 0.65                               |
+  |                                                                       |
+  +-----------------------------------------------------------------------+
+
+  Note: All weights (w_skills, w_projects, etc.) are customizable per job
+  via the Recruiter Weight Customizer stored in the job_vacancies table.
+  Defaults are:
+    - Within sections: skills=0.25, projects=0.40, experience=0.20, edu=0.15
+    - Between section and skill: sections=0.40, skillmatch=0.60
+
+  Explanation of each component:
+
+    skills_sim    -> Semantic similarity between SKILLS section and JD
+                     Default Weight: 25% of section score
+
+    projects_sim  -> Semantic similarity between PROJECTS section and JD
+                     Default Weight: 40% of section score (HIGHEST)
+                     Why: Projects demonstrate REAL application of skills.
+
+    exp_sim       -> Semantic similarity between EXPERIENCE section and JD
+                     Default Weight: 20% of section score
+
+    education_sim -> Semantic similarity between EDUCATION section and JD
+                     Default Weight: 15% of section score
+
+    summary_sim   -> Semantic similarity between SUMMARY section and JD
+                     Default Weight: remaining (1 - sum of other weights)
+
+    skill_overlap -> What fraction of required skills does candidate have?
+                     Default Weight: 60% of FINAL score
+
+  Edge cases:
+    - If section_score < 0.01 (sections weren't detected properly), we
+      fall back to full-text cosine similarity (full_sim).
+    - If required_skills is empty, skill_overlap defaults to 1.0 (100%).
+    - If either text is empty, similarity returns 0.0.
+
+
+================================================================================
+6. RECOMMENDATION ENGINE (How We Guide Users)
+================================================================================
+
+  Two types of recommendations:
+
+  A) Skill Gap Recommendations (recommendations.py)
+  -------------------------------------------------
+  When a candidate's skills are compared to a job's requirements, any
+  missing skills are fed into the recommendation engine.
+
+  Each skill has a MARKET FREQUENCY score (0-100):
+
+    HIGH priority (frequency >= 75):
+      python: 95, sql: 90, machine learning: 88, git: 87,
+      javascript: 85, docker: 85, aws: 82, react: 80
+
+    MEDIUM priority (50-74):
+      postgresql: 78, rest api: 78, node: 75, linux: 74,
+      deep learning: 72, tensorflow: 70, pandas: 70
+
+    LOW priority (< 50):
+      communication: 48, leadership: 46, excel: 28, powerpoint: 20
+
+  The engine:
+    1. Takes the list of missing skills from a match result
+    2. Looks up each skill's market frequency
+    3. Assigns priority (HIGH / MEDIUM / LOW)
+    4. Sorts by frequency (highest first)
+    5. Returns ordered list
+
+  B) Career Tips (recommendations.js — backend)
+  ----------------------------------------------
+  The backend generates natural-language career tips based on match data:
+
+    "Skill Development" tips:
+      - "Consider learning [skill] to improve your job matching potential"
+
+    "Job Search Strategy" tips:
+      - "Focus on roles where your current skills are a strong match"
+
+    "Career Growth" tips:
+      - "Network with professionals in your target industry"
+
+
+================================================================================
+7. EMAIL NOTIFICATION LOGIC
+================================================================================
+
+  When does it trigger?
+  ----------------------
+  1. When a job seeker applies to a job and match score >= 0.65, an email
+     is sent to the job seeker with their score and missing skills.
+
+  2. When an organisation updates an application status (shortlisted,
+     interviewed, hired, rejected), an email notification is sent to
+     the applicant with the new status details.
+
+  NOTE: The old "cold-start" auto-match (matching CV against ALL jobs on
+  upload) has been REMOVED. Now matching only happens on "Apply Now" click.
+
+  The flow:
+    User clicks "Apply Now" ->
+      POST /api/jobs/:id/apply ->
+        NLP matches CV against this job ONLY ->
+          Score >= 0.65?
+            YES -> Send email via Nodemailer -> INSERT into notifications
+            NO  -> Skip email
+
+    Status Update ->
+      Org changes status (shortlist/interview/hire/reject) ->
+        PUT /api/applications/:id/status ->
+          Email sent to applicant with new status
+
+  Email content (composed by emailService.js):
+    Subject: "You matched {score}% for {Job Title} at {Company Name}"
+             or "Application {status}: {Job Title} at {Company Name}"
+    Body (HTML):
+      - Logo header
+      - Greeting: "Hi {Name}!"
+      - Score highlight with color coding
+      - Position and company name
+      - Skills to improve (if any)
+      - Status change message (if applicable)
+      - "View Dashboard" button
+      - Footer
+
+  Technical setup:
+    - Uses Nodemailer with Gmail SMTP
+    - Requires Gmail App Password (not regular password)
+    - SMTP_USER and SMTP_PASS in backend/.env
+    - On success: INSERT into notifications table with status='sent'
+    - On failure: Logs error, does NOT crash
+
+  Why >= 65% threshold?
+    - 50% would send too many emails (spam)
+    - 80% would miss potentially good candidates
+    - 65% is a balanced threshold based on our testing
+
+
+================================================================================
+8. WEBSOCKET NOTIFICATION SYSTEM (Real-Time Alerts)
+================================================================================
+
+  Our system uses Socket.io to provide real-time notifications to users
+  without requiring page refreshes.
+
+  Server Setup (backend/socket.js):
+  ------------------------------------
+  - Initialized with HTTP server in server.js
+  - Tracks active users via a Map(userId -> socketId)
+  - CORS configured for frontend origins (localhost:5173, 3000)
+  - Events:
+    - "login" (userId)   -> maps userId to socket connection
+    - "logout" (userId)  -> removes user from active map
+    - "disconnect"        -> auto-removes disconnected users
+
+  Real-Time Events:
+  -----------------
+  Event Name           | Triggered When              | Sent To
+  ---------------------+-----------------------------+------------------
+  new_match            | Job seeker applies to job   | Applicant
+                       | (score >= 65%)              |
+  ---------------------+-----------------------------+------------------
+  new_application      | Someone applies to a job    | Organisation
+                       | owned by this org           | that owns job
+  ---------------------+-----------------------------+------------------
+  status_changed       | Org updates application     | The applicant
+                       | status                      | whose status changed
+
+  Frontend Handlers:
+  ------------------
+  JobSeekerDashboard:     Listens for "new_match" and "status_changed"
+                          and shows a toast popup with details.
+                          Auto-refreshes match data.
+
+  OrganisationDashboard:  Listens for "new_application" and shows a
+                          toast popup with job title and score.
+                          Auto-refreshes candidate list for selected job.
+
+
+================================================================================
+9. COMPLETED vs REMAINING
+================================================================================
+
+  COMPLETED (30 features — 93.75%):
+
+    CORE SYSTEM:
+      [1]  User registration (job seeker + organisation)
+      [2]  Login with JWT authentication + bcrypt password hashing
+      [3]  Role-based protected routes (user vs organisation)
+      [4]  Premium flat-solid UI (indigo palette, consistent styling)
+
+    NLP SERVICE:
+      [5]  CV upload with text extraction (PDF + DOCX)
+      [6]  Text cleaning (spaCy lemmatization, stop word removal)
+      [7]  Skill extraction from resume text (80+ skills dictionary)
+      [8]  Named Entity Recognition (names, orgs, locations, dates)
+      [9]  Section detection (skills, projects, experience, summary)
+      [10] SVM resume classifier (24 categories, ~73% accuracy)
+      [11] Sentence Transformer semantic matching (all-MiniLM-L6-v2)
+      [12] TF-IDF vectorization for fallback matching
+
+    MATCHING:
+      [13] Composite scoring algorithm (40% semantic + 60% skill overlap)
+      [14] Skill gap analysis (missing skills per candidate)
+      [15] Apply-to-analyze flow (match only applying user)
+      [16] Merged candidates view in org dashboard (match_results + applications)
+
+    JOB POSTING:
+      [17] Job posting with NLP parsing of description
+      [18] Custom recruiter weights stored per job
+
+    NOTIFICATIONS:
+      [19] Email notifications (Nodemailer, score >= 65%)
+      [20] WebSocket real-time notifications (Socket.io)
+      [21] Status change email notifications
+
+    DASHBOARDS:
+      [22] Job seeker dashboard (match scores, missing skills, career tips)
+      [23] Organisation dashboard (ranked candidates, merged view)
+      [24] Clickable stats cards (Job Postings, Eligible, Total Applicants)
+      [25] Profile dropdown with user details + Upload CV link
+
+    RECOMMENDATIONS & EXPORTS:
+      [26] Career recommendations (frequency-weighted skill priorities)
+      [27] CSV export for shortlist
+      [28] Groq LLM AI insights (Llama 3 70B for match explanations)
+
+      BULK & LIFECYCLE:
+        [29] Bulk CV upload (ZIP) for organisations
+        [30] Application lifecycle tracking (shortlist/interview/hire/reject)
+
+      ADVANCED:
+        [31] AI Career Roadmap (Groq-powered personalized learning path based on CV analysis)
+
+      SECURITY:
+        [32] Security middleware (helmet, rate limiting, CORS, bcrypt)
+
+      DATABASE:
+        [33] Database schema + seed data (10 tables)
+
+      PROFILE:
+        [34] Full Profile page (editable name, career selector, CV preview, password change)
+
+    PENDING (1 feature — 3%):
+
+      [35] Advanced filtering & analytics
+           - Filter candidates by experience, location, education
+           - Charts: skills distribution, score trends
+         - Estimated effort: 16-24 hours
+
+  KNOWN ISSUES:
+    - CVUpload.jsx filename has lowercase 'u' (import uses 'CVUpload')
+      Works on Windows but may break on case-sensitive Linux filesystems.
+    - No test files despite Jest being a devDependency
+    - No Docker setup for easy deployment
+    - No CI/CD pipeline
+    - NLP service has no fallback if it goes down
+    - No HTTPS (self-signed for dev)
+    - Groq API key needs to be set in backend/.env (free at console.groq.com)
+
+
+================================================================================
+10. V2 — INDUSTRY-SCALE UPGRADES
+================================================================================
+
+  If we had another semester, here's what would make this production-grade:
+
+  +-----------------------------------+---------------------------------------+
+  | V2 FEATURE                        | WHY IT MATTERS                        |
+  +-----------------------------------+---------------------------------------+
+  | 1. EVALUATION ENGINE              |                                       |
+  |    Replace hardcoded weights       | Current weights (40/60) are guessed.  |
+  |    with learned weights from       | ML can learn optimal weights from     |
+  |    historical hire data.           | past successful hires vs rejects.     |
+  +-----------------------------------+---------------------------------------+
+  | 2. LLM-ENHANCED PARSING           |                                       |
+  |    Use GPT-4 / Llama 3 to          | Current skill detection is dictionary-|
+  |    extract ANY skill, even if      | based — misses skills not in our list.|
+  |    not in our predefined list.     | LLMs can extract ANY skill.           |
+  +-----------------------------------+---------------------------------------+
+  | 3. PARSING ACCURACY METRICS       |                                       |
+  |    Build a labeled test set of     | Without ground truth, we can't measure|
+  |    100+ resumes with known skills. | parsing accuracy or improve it.       |
+  +-----------------------------------+---------------------------------------+
+  | 4. RESUME QUALITY SCORING         |                                       |
+  |    Score resumes on:               | A resume with quantified achievements |
+  |    - Quantified achievements       | ("Increased sales by 30%") ranks      |
+  |    - Action verbs used             | higher than one with just lists.      |
+  |    - Completeness                  |                                       |
+  +-----------------------------------+---------------------------------------+
+  | 5. ATS-FRIENDLY FORMAT CHECK      |                                       |
+  |    Warn users if resume has        | Many ATS systems can't parse columns, |
+  |    tables, columns, or graphics.   | images, or certain fonts.             |
+  +-----------------------------------+---------------------------------------+
+  | 6. ADVANCED FILTERING             |                                       |
+  |    Filter candidates by:           | Gives recruiters more control over    |
+  |    - Experience range              | the shortlisting process.             |
+  |    - Location                      |                                       |
+  |    - Education level               |                                       |
+  +-----------------------------------+---------------------------------------+
+  | 7. DASHBOARD ANALYTICS            |                                       |
+  |    Charts and stats:               | Useful for orgs to understand their   |
+  |    - CVs processed count           | talent pool.                          |
+  |    - Skills distribution           |                                       |
+  |    - Average match scores          |                                       |
+  |    - In-demand skills trends       |                                       |
+  +-----------------------------------+---------------------------------------+
+  | 8. DOCKER CONTAINERIZATION        |                                       |
+  |    Docker Compose with:            | One command to start entire system.   |
+  |    - backend container             | No more 3 terminals.                  |
+  |    - nlp-service container         |                                       |
+  |    - postgres container            |                                       |
+  |    - nginx reverse proxy           |                                       |
+  +-----------------------------------+---------------------------------------+
+  | 9. CI/CD PIPELINE                 |                                       |
+  |     GitHub Actions:                | Every PR automatically tested.        |
+  |     - Run tests on PR              |                                       |
+  |     - Lint check                   |                                       |
+  |     - Deploy to staging            |                                       |
+  +-----------------------------------+---------------------------------------+
+  | 10. OAuth / SSO                    |                                       |
+  |     Login with Google, LinkedIn.   | Better UX, no password management.    |
+  +-----------------------------------+---------------------------------------+
+  | 11. MULTILINGUAL SUPPORT          |                                       |
+  |     spaCy supports multiple langs. | Nepal has diverse linguistic needs.   |
+  |     Enable Nepali resume parsing.  |                                       |
+  +-----------------------------------+---------------------------------------+
+  | 12. ELASTICSEARCH INTEGRATION     |                                       |
+  |     Index CVs and jobs in ES for   | Faster full-text search, better       |
+  |     faster, more flexible search   | filtering, faceted search.            |
+  +-----------------------------------+---------------------------------------+
+  | 13. RBAC + ORGANIZATION HIERARCHY |                                       |
+  |     Multiple user roles: admin,    | Real companies have multiple hiring   |
+  |     recruiter, hiring manager.     | managers per department.              |
+  +-----------------------------------+---------------------------------------+
+  | 14. CACHED / PRE-COMPUTED MATCHES |                                       |
+  |     Pre-compute embeddings for all | When a new job is posted, no need to  |
+  |     CVs on upload. Store in DB.    | re-parse CVs — just compute similarity|
+  |     When a new job is posted, just | against stored embeddings.            |
+  |     compute similarity.            |                                       |
+  +-----------------------------------+---------------------------------------+
+  | 15. FAIRNESS & BIAS DETECTION     |                                       |
+  |     Analyze if certain demographics| Important for ethical hiring.         |
+  |     are systematically scored     |                                       |
+  |     lower. Remove PII before       |                                       |
+  |     matching.                      |                                       |
+  +-----------------------------------+---------------------------------------+
+  | 16. MOBILE APP (React Native)     |                                       |
+  |     Push notifications, profile    | Job seekers can apply on-the-go.      |
+  |     management, job browsing.      |                                       |
+  +-----------------------------------+---------------------------------------+
+  | 17. REDIS CACHING + QUEUE         |                                       |
+  |     Cache parsed CV results.       | Re-matching 1000 CVs in seconds.      |
+  |     Use Bull/RabbitMQ for queues.  | Resilience when NLP is down.          |
+  +-----------------------------------+---------------------------------------+
+  | 18. PDF SCORE REPORT              |                                       |
+  |     Generate PDF with match        | Candidate sees exactly where they     |
+  |     breakdown, skill radar chart.  | stand and how to improve.             |
+  +-----------------------------------+---------------------------------------+
+  | 19. AUTO-INTERVIEW SCHEDULING     |                                       |
+  |     Integrate with Google Calendar/| Shortlisted candidates auto-scheduled |
+  |     Calendly for interview booking.| for interviews via email link.        |
+  +-----------------------------------+---------------------------------------+
+  | 20. LLM-POWERED CHATBOT           |                                       |
+  |     Candidates can ask "Why wasn't | Better UX, reduces support burden.   |
+  |     I shortlisted?" and get answer.|                                       |
+  +-----------------------------------+---------------------------------------+
+  | 21. ORGANISATION BRANDING         |                                       |
+  |     Custom company logos, colors,  | Professional look for hiring pages.   |
+  |     domain-specific email config.  |                                       |
+  +-----------------------------------+---------------------------------------+
+
+
+================================================================================
+11. PROFESSOR Q&A — Questions & Best Answers
+================================================================================
+
+  Q1: Why did you choose SVM over deep learning models like BERT?
+  ----------------------------------------------------------------
+  BEST ANSWER:
+  "We chose SVM (LinearSVC) for three reasons:
+
+  1. Dataset size — Our training data has only ~962 resumes after
+     filtering. Deep learning models like BERT typically need 10,000+
+     samples to outperform simpler models. With small datasets, SVM
+     generalizes better and is less prone to overfitting.
+
+  2. Feature space — Resumes after TF-IDF vectorization create a high-
+     dimensional sparse feature matrix (15,000 features). SVM with a
+     linear kernel excels in this exact scenario — it finds the optimal
+     hyperplane in high-dimensional space efficiently.
+
+  3. Inference speed — SVM classifies a resume in milliseconds. BERT-
+     based classifiers would take 200-500ms per resume due to the
+     transformer architecture. For a system processing 1000 resumes,
+     that difference matters.
+
+  That said, we DO use a transformer model (sentence-transformers) for
+  the semantic matching component where deep learning provides clear
+  advantages over bag-of-words models."
+
+
+  Q2: How is your system different from simple keyword matching?
+  ----------------------------------------------------------------
+  BEST ANSWER:
+  "We have three layers beyond keyword matching:
+
+  1. TF-IDF Vectorization — This gives weight to RARE but meaningful
+     words. A keyword matcher treats every word equally. TF-IDF
+     understands that 'Kubernetes' appearing in a resume is more
+     meaningful than 'the' or 'experience'.
+
+  2. Semantic Matching — Using sentence-transformers, we understand
+     meaning, not just words. For example:
+       Resume: 'Built a real-time chat application with WebSockets'
+       Job:   'Experience with real-time communication protocols'
+     A keyword matcher sees ZERO overlap. Our system understands these
+     are semantically related and gives a HIGH similarity score.
+
+  3. Section-Aware Scoring — We don't just compare the whole resume.
+     We detect sections and weigh them differently. A project that
+     demonstrates relevant skills (40% weight) is valued more than a
+     generic summary (15% weight).
+
+  4. Skill Overlap — This adds a hard, objective component. Even if
+     semantic similarity is high, if the candidate lacks key required
+     skills, the final score drops. This prevents false positives."
+
+
+  Q3: What is the accuracy of your system? How did you measure it?
+  ----------------------------------------------------------------
+  BEST ANSWER:
+  "We measured accuracy at several levels:
+
+  1. Classification Accuracy — Our SVM model achieves ~73% accuracy on
+     the test set (20% holdout from our Kaggle dataset of 962 resumes
+     across 24 categories). We used:
+       - Stratified train-test split (preserves category proportions)
+       - Precision, Recall, and F1-score per category
+
+  2. Matching Accuracy — We DON'T have ground truth data for matching
+     accuracy (that's a V2 improvement). Currently we validate
+     qualitatively by:
+       - Manual review of sample matches
+       - Checking that higher-scoring candidates have more relevant skills
+       - Verifying that missing skills are genuinely absent from the CV
+
+  3. System Load Testing — The system processes a single resume in <2
+     seconds total from upload to match result display."
+
+
+  Q4: How did you handle class imbalance in your dataset?
+  ----------------------------------------------------------------
+  BEST ANSWER:
+  "We used two strategies:
+
+  1. Category Filtering — We removed categories with fewer than 30
+     samples. This reduced our dataset from 2484 to 962 resumes but
+     ensured every category had enough data for meaningful training.
+
+  2. class_weight='balanced' — LinearSVC automatically adjusts weights
+     inversely proportional to class frequencies. Categories with fewer
+     samples get higher misclassification penalties, preventing the
+     model from ignoring minority classes."
+
+
+  Q5: Why did you use three separate services instead of a monolith?
+  ----------------------------------------------------------------
+  BEST ANSWER:
+  "Three reasons:
+
+  1. Separation of concerns — The NLP service does ONE thing (text
+     processing) well. If we need to upgrade the model, we don't touch
+     the backend or frontend.
+
+  2. Independent scaling — If we get 10,000 concurrent CV uploads, we
+     can scale the NLP service horizontally without scaling the auth or
+     dashboard servers.
+
+  3. Technology fit — Python has the best NLP ecosystem (spaCy, scikit-
+     learn, sentence-transformers). Node.js is better for async I/O,
+     API routing, and database operations."
+
+
+  Q6: How does the skill overlap scoring work?
+  ----------------------------------------------------------------
+  BEST ANSWER:
+  "Skill overlap is calculated one direction:
+    skill_overlap = required skills FOUND in CV / total required skills
+
+  Extra skills the candidate has but the job doesn't ask for are NEUTRAL
+  — they don't hurt the score. Having MORE skills should never penalize
+  a candidate."
+
+
+  Q7: How secure is your system?
+  ----------------------------------------------------------------
+  BEST ANSWER:
+  "We implemented several security layers:
+
+  1. JWT tokens with 24-hour expiry, bcrypt password hashing (salt=10)
+  2. Role-based access control at frontend and backend
+  3. helmet middleware (security headers), CORS restricted to frontend
+  4. Rate limiting: 100 requests per 15 minutes per IP
+  5. Parameterized SQL queries (pg library) — prevents injection
+  6. File upload validation: only PDF and DOCX, max 5MB
+
+  Limitations: No HTTPS (self-signed for dev), no input sanitization
+  beyond file type check, JWT secret is in .env (not a secret manager)."
+
+
+  Q8: What happens if the NLP service goes down?
+  ----------------------------------------------------------------
+  BEST ANSWER:
+  "Currently, if the NLP service is unreachable, the backend returns a
+  500 error to the frontend. There is no fallback or retry mechanism.
+
+  In production, we would implement:
+    1. Retry with exponential backoff (3 tries: 1s, 2s, 4s)
+    2. Circuit breaker — after 5 failures, stop calling NLP for 30s
+    3. Queue-based processing — CV uploads go to queue, workers consume
+    4. Health check monitoring — backend pings /health periodically"
+
+
+  Q9: You removed auto-matching on CV upload. Why?
+  ----------------------------------------------------------------
+  BEST ANSWER:
+  "The original design matched a newly uploaded CV against ALL active
+  jobs immediately. This was inefficient — it created unnecessary NLP
+  calls for jobs the candidate may not be interested in. We changed to
+  an 'apply-to-analyze' model where matching only happens when a user
+  explicitly clicks 'Apply Now'. This:
+
+  - Reduces server load by 90% (matching 1 job vs N jobs per CV)
+  - Gives candidates control over which jobs they're evaluated for
+  - Eliminates stale match results for jobs the user never applied to"
+
+  Q10: How does the Groq LLM integration work?
+  ----------------------------------------------------------------
+  BEST ANSWER:
+  "We integrated Groq's API (Llama 3 70B) to provide AI-powered insights
+  for job seekers. When a user clicks 'AI Insights' on a match result:
+
+  1. The backend fetches the match data (CV text, job description, scores)
+  2. It sends a structured prompt to Groq's API asking for:
+     - Natural language explanation of the match score
+     - Encouragement and specific focus areas
+     - Learning suggestions
+  3. If Groq is unavailable or throws an error, we fall back to a
+     rule-based explanation generator
+
+  The Groq API is free-tier and provides fast inference (under 2 seconds
+  typically). This is a V1 integration — V2 would use it for enhanced
+  skill extraction and candidate matching as well."
+
+
+================================================================================
+12. FULL WORKFLOW DIAGRAM
+================================================================================
+
+  JOB SEEKER FLOW:
+  ----------------
+  Register/Login
+      |
+      v
+  Upload CV (PDF/DOCX)
+      |
+      v
+  NLP Service:
+    -> Extract text (pdfplumber/python-docx)
+    -> Clean text (spaCy lemmatization)
+    -> Extract skills (dictionary match)
+    -> Detect sections (rule-based)
+    -> Classify resume (SVM, 24 categories)
+    -> Extract entities (spaCy NER)
+      |
+      v
+  CV stored in database (cvs table)
+      |
+      v
+  Browse "All Jobs" tab
+      |
+      v
+  Click "Apply Now" on a job
+      |
+      v
+  Backend: POST /api/jobs/:id/apply
+    -> Create application record (job_applications)
+    -> Call NLP /api/match (CV vs THIS job ONLY)
+    -> NLP computes:
+         section_score = weighted section similarities
+         skill_overlap = matched/required skills
+         composite_score = 0.40*section + 0.60*skill_overlap
+         is_eligible = composite_score >= 0.65
+    -> Save match_result to database
+    -> If eligible: send email + WebSocket notification
+    -> Emit "new_match" to applicant
+    -> Emit "new_application" to organisation
+      |
+      v
+  Job seeker sees match score and missing skills
+      |
+      v
+  (Optional) Click "AI Insights" -> Groq LLM generates explanation
+      |
+      v
+  Check "Career Tips" tab -> frequency-weighted recommendations
+      |
+      v
+  Check "AI Career Roadmap" tab:
+    -> Set preferred career in Profile (if not set)
+    -> Select sub-role (optional)
+    -> Generate personalized roadmap with Groq Llama 3 70B
+    -> View match analysis (strengths, gaps)
+    -> View short/medium/long-term learning steps
+    -> Track milestones and learning resources
+
+
+  ORGANISATION FLOW:
+  ------------------
+  Register/Login
+      |
+      v
+  Post a Job
+    -> NLP parses job description -> extracts required_skills
+    -> Job stored in job_vacancies with recruiter weights
+      |
+      v
+  Dashboard shows:
+    -> All posted jobs (clickable to view candidates)
+    -> Stats cards: Job Postings, Eligible Candidates, Applicants
+      |
+      v
+  Click a job -> See merged candidates view:
+    -> Auto-matched candidates (from match_results, no application)
+    -> Applied candidates (from job_applications + match_results)
+    -> Each with: score, missing skills, eligibility, status
+      |
+      v
+  Status lifecycle:
+    applied -> shortlisted -> interviewed -> hired
+    Any step -> rejected (terminal)
+      |
+      v
+  Status change triggers:
+    -> Email to applicant with new status
+    -> WebSocket "status_changed" event to applicant
+      |
+      v
+  Bulk CV Upload (Optional):
+    -> Upload ZIP of CVs
+    -> All CVs parsed and matched against ALL active jobs
+    -> Results viewable in "Bulk CVs" tab
+      |
+      v
+  Export CSV of shortlisted candidates
+
+
+================================================================================
+13. DEPLOYMENT ARCHITECTURE
+================================================================================
+
+  For web deployment, you need to host three services:
+
+    Option A: Traditional VPS (DigitalOcean, Linode, AWS EC2)
+    ---------------------------------------------------------
+    - One Linux server (2GB RAM minimum, 4GB recommended)
+    - PM2 for Node.js process management
+    - Nginx as reverse proxy (routes /api -> backend, / -> frontend build)
+    - Systemd for Python service
+    - Certbot for HTTPS (Let's Encrypt)
+    - Supabase stays cloud-hosted (no self-hosted PG needed)
+
+    Setup commands:
+      # Build frontend
+      cd frontend && npm run build
+      # Output: frontend/dist -> served by Nginx
+
+      # Backend
+      cd backend && npm install --production
+      pm2 start server.js --name backend
+
+      # NLP Service
+      cd nlp-service
+      pip install -r requirements.txt
+      nohup uvicorn main:app --host 0.0.0.0 --port 8000 &
+
+      # Nginx config
+      server {
+        listen 80;
+        server_name yourdomain.com;
+        return 301 https://$server_name$request_uri;
+      }
+      server {
+        listen 443 ssl;
+        server_name yourdomain.com;
+        # SSL certs from Let's Encrypt
+        location /api {
+          proxy_pass http://localhost:3000/api;
+        }
+        location /socket.io {
+          proxy_pass http://localhost:3000/socket.io;
+          proxy_http_version 1.1;
+          proxy_set_header Upgrade $http_upgrade;
+          proxy_set_header Connection "upgrade";
+        }
+        location / {
+          root /path/to/frontend/dist;
+          try_files $uri $uri/ /index.html;
+        }
+      }
+
+    Option B: Docker Compose (Cleaner)
+    -----------------------------------
+    docker-compose.yml with services:
+      - backend (Node.js)
+      - nlp-service (Python FastAPI)
+      - nginx (reverse proxy + static files)
+
+    Option C: Serverless (Advanced)
+    -------------------------------
+    - Backend: AWS Lambda with Serverless Framework
+    - NLP Service: AWS ECS Fargate (GPU instance if needed)
+    - Frontend: Vercel or Netlify
+    - Database: Supabase (remains as-is)
+    - WebSocket: AWS API Gateway WebSocket or Socket.io on ECS
+
+    For this project scope, Option A or B is recommended.
+
+
+================================================================================
+14. SYSTEM REQUIREMENTS (PC Specifications)
+================================================================================
+
+  To RUN this system locally (development):
+
+  MINIMUM (for basic functionality):
+  -----------------------------------
+  - CPU: Intel Core i3 / AMD Ryzen 3 (any generation)
+  - RAM: 8 GB (4 GB free after OS)
+  - Storage: 10 GB free (including model files)
+  - OS: Windows 10/11, Ubuntu 20.04+, or macOS 12+
+  - Internet: Required for Supabase database connection + Groq API
+  - Python 3.11+
+  - Node.js 20+
+
+  RECOMMENDED (for smooth development experience):
+  ------------------------------------------------
+  - CPU: Intel Core i5 / AMD Ryzen 5 (10th gen or newer)
+  - RAM: 16 GB (8 GB free after OS)
+  - Storage: 20 GB free SSD
+  - OS: Ubuntu 22.04 LTS (best for development) or Windows 11
+  - Internet: Broadband (10+ Mbps)
+  - Python 3.11+
+  - Node.js 20+ LTS
+  - Git
+  - VS Code with ESLint, Prettier extensions
+  - 3 terminal sessions running simultaneously
+
+  DISK SPACE BREAKDOWN:
+  ---------------------
+  - Node.js installation: ~500 MB
+  - Python 3.11: ~1 GB
+  - npm packages (backend): ~300 MB
+  - npm packages (frontend): ~400 MB
+  - sentence-transformers model: ~80 MB
+  - spaCy model (en_core_web_sm): ~50 MB
+  - scikit-learn, pandas, etc.: ~200 MB
+  - SVM model files (.pkl): ~50 MB
+  - Source code: ~10 MB
+  - Total: ~2.5 GB for dependencies + ~6 GB system overhead
+
+  TO DEPLOY (production VPS):
+  ---------------------------
+  - CPU: 2 vCPUs (any cloud provider)
+  - RAM: 2 GB minimum, 4 GB recommended
+  - Storage: 20 GB SSD
+  - OS: Ubuntu 22.04 LTS
+  - Nginx, PM2, Certbot
+  - Supabase (already cloud-hosted, no extra cost)
+  - Groq API (free tier)
+
+
+================================================================================
+15. KEY METRICS TO REMEMBER
+================================================================================
+
+  +-------------------------------------+------------------------+
+  | Metric                              | Value                  |
+  +-------------------------------------+------------------------+
+  | Classification accuracy             | ~73%                   |
+  | Job categories                       | 24                     |
+  | Training samples                     | 962 (after filtering)  |
+  | TF-IDF features                      | 15,000                 |
+  | Sentence embedding dimensions        | 384                    |
+  | Skills in detection list             | 80+                    |
+  | Eligibility threshold                | 65%                    |
+  | Processing time per resume           | < 2 seconds            |
+  | Total features planned               | 35                     |
+  | Completed features                   | 34 (97%)               |
+  | Pending features                     | 1 (3%)                 |
+  | Number of backend API routes         | 17+                    |
+  | Database tables                      | 10                     |
+  | WebSocket event types                | 4                      |
+  | Supported file formats               | PDF, DOCX, TXT         |
+  | Max file size (CV)                   | 5 MB                   |
+  | Max file size (ZIP bulk)             | 50 MB                  |
+  | NLP service port                     | 8000                   |
+  | Backend port                         | 3000                   |
+  | Frontend port                        | 5173                   |
+  | Career roadmap categories            | 23                     |
+  | Sub-roles per category               | 6-12                   |
+  | Groq model used for roadmap          | Llama 3 70B            |
+  +-------------------------------------+------------------------+
+
+
+================================================================================
+16. USER-SUGGESTED UPGRADES & IMPLEMENTATION STATUS
+================================================================================
+
+  The following upgrades were suggested and their implementation status:
+
+  1. On-demand apply matching (instead of auto-match all users)
+     STATUS: IMPLEMENTED
+     - Users click "Apply Now" -> only that user+job pair is matched
+     - CV upload no longer triggers matching against all jobs
+     - Files: backend/routes/jobs.js (POST /:jobId/apply), cv.js
+
+  2. WebSocket + email notification system
+     STATUS: IMPLEMENTED (Extended)
+     - Email notifications for match >= 65% and status changes
+     - WebSocket toast popups for real-time alerts
+     - "new_match" -> applicant, "new_application" -> org
+     - Files: backend/routes/jobs.js, applications.js, socket.js
+
+  3. Post-job registration matching
+     STATUS: FIXED
+     - Common issue: users who registered after a job was posted
+       weren't matched. Now apply flow works regardless of when
+       the user registered or the job was posted.
+     - Apply flow creates match on-demand, so timing doesn't matter.
+
+  4. Premium UI/UX redesign
+     STATUS: IMPLEMENTED
+     - Consistent flat-solid indigo/slate color palette across all pages
+     - Navbar with backdrop blur, clean border separators
+     - Solid color buttons with hover transitions
+     - Flat avatar circles with indigo background
+     - Dark slate welcome banners with subtle radial overlay
+     - Stat cards with colored backgrounds and border hover effects
+     - Profile dropdown with user details on both dashboards
+     - Files: All frontend/pages/*.jsx
+
+  5. Bulk CV upload for organisations
+     STATUS: IMPLEMENTED
+     - Organisations upload ZIP file of CVs
+     - All CVs parsed and matched against ALL active jobs
+     - Results viewable in "Bulk CVs" tab of dashboard
+     - Files: backend/routes/bulkCv.js, frontend/BulkCVUpload.jsx
+
+  6. Clickable stats cards in organisation dashboard
+     STATUS: IMPLEMENTED
+     - Job Postings -> scrolls to jobs list
+     - Eligible Candidates -> filters to show eligible only
+     - Total Applicants -> shows all candidates
+     - Files: frontend/OrganisationDashboard.jsx
+
+  7. Groq LLM Integration (AI Insights)
+     STATUS: IMPLEMENTED
+     - "AI Insights" button on match cards in job seeker dashboard
+     - Uses Llama 3 70B via Groq API for explanations
+     - Falls back to rule-based if API is unavailable
+     - Files: backend/routes/llm.js, frontend/JobSeekerDashboard.jsx
+
+  8. Merged candidates view in org dashboard
+     STATUS: IMPLEMENTED
+     - Both match_results and job_applications shown in unified view
+     - Auto-matched candidates labeled with "Auto-matched" badge
+     - Status actions only for candidates who actually applied
+     - Files: frontend/OrganisationDashboard.jsx
+
+  9. AI Career Roadmap (Groq-powered career guidance)
+     STATUS: IMPLEMENTED
+     - Users set preferred career from 23 categories in profile
+     - Groq Llama 3 70B analyzes CV against target career
+     - Generates personalized roadmap: match analysis, steps, milestones, resources
+     - Sub-role selector for specialization
+     - Files: backend/routes/llm.js, frontend/JobSeekerDashboard.jsx
+
+  10. Full Profile page with editable details + CV preview
+      STATUS: IMPLEMENTED
+      - Full-page profile at /profile (own) and /profile/:userId (others)
+      - Editable name, career selector, password change
+      - CV preview with download, extracted skills grid
+      - Org profile shows company info
+      - Files: backend/routes/users.js, frontend/Profile.jsx
+
+
+================================================================================
+17. TECHNICAL ANALYSIS & EXPERT RECOMMENDATIONS
+================================================================================
+
+  AS A SENIOR TECHNICAL SYSTEM DEVELOPER, HERE IS MY ANALYSIS:
+
+  Strengths:
+  ---------
+  1. Clean microservices architecture — 3 independent services with
+     clear separation of concerns. Easy to develop, test, and deploy.
+
+  2. Smart hybrid matching — Combining semantic (sentence-transformers)
+     with objective (skill overlap) scoring gives balanced results.
+
+  3. Apply-to-analyze flow — On-demand matching is scalable and efficient.
+     No wasted computation on unwanted matches.
+
+  4. Thoughtful fallbacks — LLM falls back to rule-based, sections fall
+     back to full-text, weights have sensible defaults.
+
+  5. Real-time architecture — WebSocket + Email dual notification system
+     is appropriate for the project scope.
+
+  Weaknesses & Improvement Areas:
+  ------------------------------
+  1. SKILL DETECTION IS WEAKEST LINK
+     The dictionary-based skill extraction (80+ hardcoded skills) misses
+     many skills. V2 should use an LLM or spaCy PhraseMatcher with an
+     expanded knowledge base. This is the single biggest accuracy bottleneck.
+
+  2. NO TEST SUITE
+     Despite having Jest + Supertest in devDependencies, there are ZERO
+     tests. Any refactoring risks breaking existing functionality. Even
+     5-10 integration tests for critical paths would be transformative.
+
+  3. NO ERROR RECOVERY
+     If NLP service goes down, the entire application is broken. No queue,
+     no circuit breaker, no retry logic. A simple Bull queue with Redis
+     would fix this.
+
+  4. CVUpload.jsx FILENAME CASE ISSUE
+     The file is CVupload.jsx (lowercase 'u') but imported as CVUpload.
+     Works on Windows (case-insensitive) but will break on Linux/Mac.
+
+  5. DATABASE_URL IN .ENV
+     Having the database URL in .env is fine for dev but a secret manager
+     (AWS Secrets Manager, Doppler) is needed for production.
+
+  6. NO CACHING
+     Every match recomputes everything. Pre-computing and storing
+     embeddings (384-dim vectors) in the database would make re-matching
+     instantaneous.
+
+  7. FRONTEND NOT OPTIMIZED
+     No lazy loading, no React.memo, no suspense boundaries. The app
+     will be slow with 1000+ jobs or candidates.
+
+  Quick Wins (1-2 hours each):
+  --------------------------
+  - Add 5 Jest integration tests for auth, CV upload, apply flow
+  - Add a health-check retry in the frontend when NLP is down
+  - Fix CVUpload.jsx filename to match import case
+  - Move sensitive config to environment variables with validation
+  - Add React.lazy for route-based code splitting
+
+  Medium Effort (4-8 hours each):
+  ------------------------------
+  - Add Redis caching for parsed CVs and embeddings
+  - Implement Bull queue for async NLP processing
+  - Add advanced filtering by experience/location/skills
+  - Create admin dashboard with system health monitoring
+
+  High Impact (16+ hours):
+  -----------------------
+  - Replace dictionary skill extraction with LLM-based extraction
+  - Docker + Docker Compose setup for one-command deployment
+  - LinkedIn OAuth integration for auto-profile import
+  - Elasticsearch integration for full-text search on CVs
+  - CI/CD pipeline with GitHub Actions
+
+================================================================================
+  END OF READTHIS.txt
+================================================================================

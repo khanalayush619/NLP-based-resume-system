@@ -15,6 +15,7 @@ const sendMatchNotification = async (
   companyName,
   matchScore,
   missingSkills,
+  opts = {},
 ) => {
   const scorePercent = Math.round(matchScore * 100);
   const missingSkillsList =
@@ -25,7 +26,9 @@ const sendMatchNotification = async (
   const mailOptions = {
     from: process.env.SMTP_USER,
     to: candidateEmail,
-    subject: `You matched ${scorePercent}% for ${jobTitle} at ${companyName}`,
+    subject:
+      opts.customSubject ||
+      `You matched ${scorePercent}% for ${jobTitle} at ${companyName}`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
         <div style="background: #2563eb; padding: 24px; border-radius: 8px 8px 0 0;">
@@ -34,11 +37,11 @@ const sendMatchNotification = async (
         <div style="padding: 24px; border: 1px solid #e5e7eb; border-radius: 0 0 8px 8px;">
           <h2 style="color: #1f2937;">Hi ${candidateName}!</h2>
           <p style="color: #4b5563;">Great news! You matched <strong>${scorePercent}%</strong> for a new job posting.</p>
-          
+
           <div style="background: #f3f4f6; padding: 16px; border-radius: 8px; margin: 16px 0;">
             <p style="margin: 0;"><strong>Position:</strong> ${jobTitle}</p>
             <p style="margin: 8px 0 0;"><strong>Company:</strong> ${companyName}</p>
-            <p style="margin: 8px 0 0;"><strong>Match Score:</strong> 
+            <p style="margin: 8px 0 0;"><strong>Match Score:</strong>
               <span style="color: ${scorePercent >= 70 ? "#16a34a" : "#ca8a04"}; font-weight: bold;">
                 ${scorePercent}%
               </span>
@@ -58,9 +61,15 @@ const sendMatchNotification = async (
               : ""
           }
 
-          <p style="color: #4b5563;">Login to your dashboard to view all your matches and apply.</p>
-          
-          <a href="http://localhost:5173/dashboard/jobseeker" 
+          ${
+            opts.customMessage
+              ? `<div style="background: #eff6ff; border: 1px solid #bfdbfe; padding: 16px; border-radius: 8px; margin: 16px 0;">
+                   <p style="color: #1e40af; margin: 0;">${opts.customMessage}</p>
+                 </div>`
+              : '<p style="color: #4b5563;">Login to your dashboard to view all your matches and apply.</p>'
+          }
+
+          <a href="http://localhost:5173/dashboard/jobseeker"
              style="display: inline-block; background: #2563eb; color: white; padding: 12px 24px; border-radius: 8px; text-decoration: none; margin-top: 16px;">
             View Dashboard
           </a>

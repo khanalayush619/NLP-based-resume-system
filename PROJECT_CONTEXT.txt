@@ -1,0 +1,240 @@
+================================================================================
+  PROJECT CONTEXT — NLP-Based Resume Screening & Job Recommendation System
+  (AI Assistant Reference)
+================================================================================
+
+  Pokhara University | Bachelor of Computer Engineering | May 2026
+
+  Team:
+    - Ayush Khanal     (Frontend + Database)
+    - Nischal Bhandari (Backend - Node.js/Express)
+    - Aaditya Baral    (NLP/ML - Python)
+    - Samyog Sapkota   (DevOps + Testing)
+
+================================================================================
+QUICK SUMMARY
+================================================================================
+
+Full-stack web app that uses NLP (spaCy, sentence-transformers, SVM) to
+automatically parse resumes, classify them into 24 job categories, semantically
+match them against job postings, and deliver ranked candidate lists with skill
+gap analysis and email notifications.
+
+================================================================================
+REPOSITORY STRUCTURE
+================================================================================
+
+NLP-based-resume-system/
+  frontend/           # React 19 + Vite 8 + Tailwind CSS 4
+    src/
+      pages/          # Login, Register, JobSeekerDashboard,
+                      # OrganisationDashboard, CVUpload, PostJob
+      components/     # ProtectedRoute (role-based guard)
+      context/        # AuthContext (JWT state + WebSocket login/logout)
+      api/            # Axios client with JWT interceptor
+      socket.js       # Socket.io client (port 3000)
+  backend/            # Node.js + Express.js REST API
+    routes/           # auth.js, cv.js, jobs.js, match.js,
+                      # recommendations.js, admin.js
+    middleware/       # auth.js (JWT verification)
+    config/           # database.js (Supabase PostgreSQL pool)
+    utils/            # emailService.js (Nodemailer)
+    socket.js         # Socket.io server init + active user tracking
+  nlp-service/        # Python FastAPI microservice
+    main.py           # REST endpoints: /api/parse/cv, /api/parse/job,
+                      # /api/match, /health
+    match.py          # Alternative TF-IDF matching module
+    train_model.py    # SVM + TF-IDF training script
+    recommendations.py# Skill frequency data + get_skill_recommendations()
+    model.pkl         # Trained LinearSVC model
+    vectorizer.pkl    # TF-IDF vectorizer (15000 features)
+    label_encoder.pkl # Label encoder for 24 categories
+    data/Resume.csv   # Kaggle dataset (962 resumes after filtering)
+  database/
+    schema.sql        # 8 tables: users, organisations, cvs,
+                      # job_vacancies, job_applications, match_results,
+                      # recommendations, notifications
+    seed.sql          # Test data
+    helpers.js        # DB utility functions
+
+================================================================================
+ARCHITECTURE
+================================================================================
+
+  Frontend (port 5173)  →  Backend (port 3000)  →  NLP Service (port 8000)
+  React + Vite              Express + JWT            FastAPI + spaCy + SBERT
+       |                         |                         |
+       └─────────────────────────┼─────────────────────────┘
+                                 |
+                        Supabase PostgreSQL
+
+================================================================================
+TECH STACK
+================================================================================
+
+  Frontend:     React 19, Vite 8, Tailwind CSS 4, React Router 7,
+                Axios, Socket.io-client, react-hot-toast
+  Backend:      Node.js, Express 4, JWT, bcryptjs, pg, multer,
+                Nodemailer, Socket.io, helmet, express-rate-limit
+  NLP:          Python 3.11+, FastAPI, spaCy (en_core_web_sm),
+                scikit-learn (LinearSVC),
+                sentence-transformers (all-MiniLM-L6-v2),
+                pdfplumber, python-docx
+  Database:     PostgreSQL on Supabase (cloud-hosted)
+
+================================================================================
+KEY ENDPOINTS
+================================================================================
+
+  BACKEND (Express on port 3000):
+    POST   /api/auth/register               # Register user or organisation
+    POST   /api/auth/login                  # Login, returns JWT
+    POST   /api/cv/upload                   # Upload CV (multipart), auto-match
+    POST   /api/jobs                        # Post a job (no auto-match)
+    POST   /api/jobs/:jobId/apply           # Apply to a job (triggers matching)
+    GET    /api/jobs                        # List all jobs
+    POST   /api/match/trigger               # Re-match job against all CVs
+    GET    /api/match/candidates/:jobId     # Ranked candidates for a job
+    GET    /api/match/user                  # User's match results
+    GET    /api/recommendations/:userId     # Career recommendations + tips
+    GET    /api/recommendations/export/:jobId # CSV export of candidates
+
+  NLP SERVICE (FastAPI on port 8000):
+    GET    /health                          # Health check
+    POST   /api/parse/cv                    # Parse CV → skills, category, sections
+    POST   /api/parse/job                   # Parse JD → required skills
+    POST   /api/match                       # CV + JD → match scores
+
+================================================================================
+DATABASE SCHEMA (8 tables)
+================================================================================
+
+  users               # user_id, name, email, password, created_at
+  organisations       # org_id, company_name, email, password, industry, created_at
+  cvs                 # cv_id, user_id (UNIQUE FK), file_path, extracted_text,
+                      # skill_entities[], uploaded_at
+  job_vacancies       # vacancy_id, org_id (FK), title, description,
+                      # required_skills[], experience_level, employment_type,
+                      # deadline, created_at
+  job_applications    # application_id, user_id (FK), vacancy_id (FK),
+                      # status ('applied','shortlisted','interviewed','rejected'),
+                      # applied_at, updated_at, UNIQUE(user_id, vacancy_id)
+  match_results       # match_id, user_id (FK), vacancy_id (FK),
+                      # application_id (FK), cosine_score, composite_score,
+                      # missing_skills[], is_eligible, created_at,
+                      # UNIQUE(user_id, vacancy_id)
+  recommendations     # rec_id, user_id (FK), skill_name, gap_frequency, created_at
+  notifications       # notif_id, match_id (FK), recipient_email, status,
+                      # sent_at
+
+================================================================================
+MATCHING ALGORITHM
+================================================================================
+
+  section_score = 0.25*skills_sim + 0.40*projects_sim
+                + 0.20*exp_sim    + 0.15*summary_sim
+
+  skill_overlap = matched_skills / total_required_skills
+
+  composite_score = 0.40 * section_score + 0.60 * skill_overlap
+
+  is_eligible = composite_score >= 0.65
+
+  Note: If section_score < 0.01 (sections not detected), falls back to
+  full-text cosine similarity (full_sim).
+
+================================================================================
+NLP PIPELINE (CV upload)
+================================================================================
+
+  1. File received (PDF → pdfplumber, DOCX → python-docx)
+  2. clean_text() → lemmatize (spaCy), remove stop words, URLs, special chars
+  3. extract_skills() → dictionary match against 80+ hardcoded tech skills
+  4. extract_entities() → spaCy NER (PERSON, ORG, GPE, DATE)
+  5. classify_resume() → TF-IDF → LinearSVC (24 categories, ~73% acc)
+  6. extract_sections() → rule-based section detection
+  7. Backend saves CV, then auto-matches against ALL active jobs
+     (cold-start fix)
+
+================================================================================
+NOTIFICATION SYSTEM
+================================================================================
+
+  Email:     Nodemailer via Gmail SMTP
+             Triggered when match score >= 65%
+             HTML template with score, company name, missing skills
+  WebSocket: Socket.io server in backend (port 3000)
+             Events: new_match (to applicant), new_application (to org),
+                     recommendations_updated (to user)
+             Active users tracked via login/logout events
+
+================================================================================
+CURRENT STATUS
+================================================================================
+
+  COMPLETED (34 features — ~97%):
+    Auth system (JWT + bcrypt), CV upload + NLP parsing, Section extraction,
+    SVM classifier (24 categories), Sentence Transformer matching,
+    Skill gap analysis, Job posting, Apply-to-analyze flow,
+    Email notifications, WebSocket real-time notifications,
+    Job seeker dashboard (tabs, AI insights, career roadmap),
+    Organisation dashboard (merged view, clickable stats),
+    Career recommendations, CSV export,
+    Security (helmet, rate limiting, bcrypt),
+    Database schema (10 tables), Matching algorithm,
+    NLP microservice, Recommendations engine,
+    Application lifecycle (shortlist/interview/hire/reject),
+    Recruiter weight customizer, Bulk CV upload (ZIP),
+    Groq LLM integration (AI insights + career roadmap),
+    Premium flat-solid UI (consistent indigo palette),
+    Full Profile page (editable, CV preview, career selector),
+    Sub-role system, Clickable stat cards,
+    Candidate names → profile navigation,
+    Groq request queue + cache + multi-model fallback,
+    Grow API status check, AI Career Roadmap with milestones
+
+  REMAINING (1 feature — ~3%):
+    Advanced filtering & analytics (charts, filters)
+
+================================================================================
+KNOWN ISSUES
+================================================================================
+
+  1. JWT payload for orgs lacks 'name' field (uses email). Jobs route
+     passes req.user.name to NLP parse — may show undefined.
+  2. CVUpload filename: file is CVupload.jsx (lowercase 'u') imported
+     as CVUpload in App.jsx. Works on Windows but may break on Linux.
+  3. Frontend .env VITE_API_URL defaults to port 5000; backend runs on
+     port 3000. Must update .env file.
+  4. No test files despite Jest being a devDependency.
+  5. No CI/CD or Docker setup.
+
+================================================================================
+HOW TO RUN
+================================================================================
+
+  3 terminals:
+    Terminal 1: cd backend && npm run dev          (port 3000)
+    Terminal 2: cd nlp-service && uvicorn main:app --reload --port 8000
+    Terminal 3: cd frontend && npm run dev         (port 5173)
+
+  Open http://localhost:5173
+
+================================================================================
+KEY METRICS
+================================================================================
+
+  Classification accuracy:    ~73%
+  Job categories:             24 (SVM) / 23 (AI Roadmap)
+  Training samples:           962 (after filtering)
+  TF-IDF features:            15,000
+  Sentence embedding dims:    384
+  Skills in detection list:   80+
+  Eligibility threshold:      65%
+  Processing time per resume: < 2 seconds
+  Total features:             35 planned, 34 completed (97%)
+  Groq models:                llama-3.3-70b-versatile, llama-3.1-8b-instant, mixtral-8x7b-32768, llama-3.2-90b-vision-preview
+  WebSocket events:           4 (new_match, new_application, recommendations_updated, status_changed)
+  Database tables:            10
+
+================================================================================

@@ -2,8 +2,9 @@ const express = require("express");
 const router = express.Router();
 const auth = require("../middleware/auth");
 const pool = require("../config/database");
+const { getIO, getActiveUsers } = require("../socket");
 
-// GET /api/recommendations/:userid
+// GET /api/recommendations/:userid — Get career recommendations
 router.get("/:userid", auth, async (req, res) => {
   try {
     const { id: user_id, user_type } = req.user;
@@ -11,15 +12,12 @@ router.get("/:userid", auth, async (req, res) => {
 
     if (user_type !== "user" || user_id !== userid) {
       return res.status(403).json({
-        error: {
-          message: "Access denied",
-          status: 403,
-        },
+        error: { message: "Access denied", status: 403 },
       });
     }
 
     const matchQuery = `
-      SELECT mr.*, j.title, j.description, o.company_name 
+      SELECT mr.*, j.title, j.description, o.company_name
       FROM match_results mr
       JOIN job_vacancies j ON mr.vacancy_id = j.vacancy_id
       JOIN organisations o ON j.org_id = o.org_id
@@ -66,30 +64,42 @@ router.get("/:userid", auth, async (req, res) => {
       },
     ];
 
+    const recommendations = {
+      top_matches: matches.map((match) => ({
+        job_title: match.title,
+        company: match.company_name,
+        match_score: match.composite_score,
+        missing_skills: match.missing_skills || [],
+      })),
+      career_tips: careerTips,
+    };
+
+    // Emit WebSocket event with updated recommendations
+    try {
+      const io = getIO();
+      const activeUsers = getActiveUsers();
+      const socketId = activeUsers.get(userid.toString());
+      if (socketId) {
+        io.to(socketId).emit("recommendations_updated", recommendations);
+      }
+    } catch (socketError) {
+      // Socket may not be initialized yet — that's fine
+      console.log("Socket not available for recommendations emit");
+    }
+
     res.json({
       user_id: userid,
-      recommendations: {
-        top_matches: matches.map((match) => ({
-          job_title: match.title,
-          company: match.company_name,
-          match_score: match.composite_score,
-          missing_skills: match.missing_skills || [],
-        })),
-        career_tips: careerTips,
-      },
+      recommendations,
     });
   } catch (error) {
     console.error("Error fetching recommendations:", error);
     res.status(500).json({
-      error: {
-        message: "Error fetching recommendations",
-        status: 500,
-      },
+      error: { message: "Error fetching recommendations", status: 500 },
     });
   }
 });
 
-// GET /api/recommendations/export/:jobId
+// GET /api/recommendations/export/:jobId — Export candidates as CSV
 router.get("/export/:jobId", auth, async (req, res) => {
   try {
     const { id: user_id, user_type } = req.user;
@@ -118,7 +128,7 @@ router.get("/export/:jobId", auth, async (req, res) => {
     }
 
     const matchQuery = `
-      SELECT mr.*, u.name, u.email 
+      SELECT mr.*, u.name, u.email
       FROM match_results mr
       JOIN users u ON mr.user_id = u.user_id
       WHERE mr.vacancy_id = $1 AND mr.is_eligible = true
@@ -159,10 +169,7 @@ router.get("/export/:jobId", auth, async (req, res) => {
   } catch (error) {
     console.error("Error exporting candidates:", error);
     res.status(500).json({
-      error: {
-        message: "Error exporting candidates",
-        status: 500,
-      },
+      error: { message: "Error exporting candidates", status: 500 },
     });
   }
 });

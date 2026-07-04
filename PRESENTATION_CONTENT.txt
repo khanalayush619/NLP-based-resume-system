@@ -1,0 +1,412 @@
+================================================================================
+  PRESENTATION CONTENT — ResumeMatch AI
+  NLP-Based Resume Screening & Job Recommendation System
+================================================================================
+
+  Pokhara University | Bachelor of Computer Engineering | May 2026
+
+  Team:
+    - Ayush Khanal     (Frontend + Database)
+    - Nischal Bhandari (Backend - Node.js/Express)
+    - Aaditya Baral    (NLP/ML - Python)
+    - Samyog Sapkota   (DevOps + Testing)
+
+
+================================================================================
+SLIDE 1 — PROJECT TITLE
+================================================================================
+
+  Display:
+  +--------------------------------------------------------------+
+  |                                                              |
+  |          NLP-Based Resume Screening &                        |
+  |          Job Recommendation System                           |
+  |                                                              |
+  |          ---------------------------------                   |
+  |                                                              |
+  |                    RESUMEMATCH AI                            |
+  |                                                              |
+  |          Pokhara University                                  |
+  |          Bachelor of Computer Engineering                    |
+  |          May 2026                                            |
+  |                                                              |
+  +--------------------------------------------------------------+
+
+  Visuals:
+    - Project logo centered
+    - Clean, modern background (flat indigo/slate palette)
+    - Subtitle: "Automating Resume Screening with Natural Language Processing"
+
+
+================================================================================
+SLIDE 2 — TEAM DETAILS
+================================================================================
+
+  Layout: Show 4 cards side by side
+
+  +---------------------+-----------------------------+-------------------+
+  | NAME                | ROLE                        | BRANCH            |
+  +---------------------+-----------------------------+-------------------+
+  | Ayush Khanal        | Frontend + Database         | feat/ayush        |
+  |                     | React, Tailwind, Supabase   |                   |
+  |---------------------+-----------------------------+-------------------|
+  | Nischal Bhandari    | Backend (Node.js/Express)   | feat/nischal-nlp  |
+  |                     | API, Auth, Socket.io        |                   |
+  |---------------------+-----------------------------+-------------------|
+  | Aaditya Baral       | NLP/ML (Python)             | feat/aaditya      |
+  |                     | spaCy, scikit-learn, SBERT  |                   |
+  |---------------------+-----------------------------+-------------------|
+  | Samyog Sapkota      | DevOps + Testing            | feat/samyog       |
+  |                     | Deployment, Quality         |                   |
+  +---------------------+-----------------------------+-------------------+
+
+  Each card includes:
+    - Name (bold, large)
+    - Role description
+    - Technologies used
+    - Icon (code, database, brain, gear)
+
+
+================================================================================
+SLIDE 3 — PROJECT INTRODUCTION, PROBLEM STATEMENT & OBJECTIVE
+================================================================================
+
+  INTRODUCTION:
+  ------------
+  ResumeMatch AI is a full-stack web application that automates resume
+  screening using Natural Language Processing. It parses resumes, classifies
+  them into 24 job categories, semantically matches them against job
+  descriptions, ranks candidates, and sends notifications — all with
+  minimal human intervention.
+
+  PROBLEM STATEMENT:
+  -----------------
+  1. Manual screening is SLOW — HR teams spend 6-8 hours reviewing 100
+     resumes. For 500+ applicants, that's days of wasted labor.
+
+  2. Inconsistent evaluation — Different recruiters assess candidates
+     differently, leading to subjectivity and bias.
+
+  3. Skill gaps go unnoticed — Job seekers submit into a black hole and
+     never learn what skills they are missing.
+
+  4. Expensive for SMBs — Enterprise ATS tools cost thousands per month.
+     Small businesses in Nepal cannot afford them.
+
+  OBJECTIVE:
+  ---------
+  Build an intelligent, open-source resume screening system that:
+  - Automatically parses and classifies resumes (PDF/DOCX)
+  - Matches candidates to jobs using semantic understanding
+  - Provides ranked, transparent candidate lists to employers
+  - Gives job seekers actionable skill gap feedback
+  - Delivers real-time notifications via WebSocket and email
+  - Supports bulk CV upload and customizable matching weights
+
+
+================================================================================
+SLIDE 4 — ALL PROPOSED SYSTEM FUNCTIONALITY
+================================================================================
+
+  #  FEATURE                                              STATUS
+    ---  --------------------------------------------------  --------
+     1   User registration (job seeker + organisation)        DONE
+     2   Login with JWT authentication + bcrypt               DONE
+     3   Role-based protected routes                          DONE
+     4   CV upload with NLP parsing (PDF/DOCX)                DONE
+     5   Text cleaning (spaCy lemmatization)                  DONE
+     6   Skill extraction from resume text                    DONE
+     7   Named Entity Recognition (spaCy NER)                 DONE
+     8   Section detection (skills, projects, exp, sum, edu)  DONE
+     9   SVM resume classifier (24 categories, 73% acc)       DONE
+    10   Sentence Transformer semantic matching               DONE
+    11   TF-IDF vectorization for fallback matching           DONE
+    12   Composite scoring algorithm (custom weights)         DONE
+    13   Skill gap analysis per candidate                     DONE
+    14   Job posting                                          DONE
+    15   Apply-to-analyze matching flow                       DONE
+    16   Email notifications (score >= 65%)                   DONE
+    17   WebSocket real-time notifications (toast popups)     DONE
+    18   Job seeker dashboard (scores, missing skills, tips)  DONE
+    19   Organisation dashboard (ranked candidates)           DONE
+    20   Career recommendations (frequency-weighted)          DONE
+    21   CSV export for shortlist                             DONE
+    22   Security (helmet, rate limiting, CORS, bcrypt)        DONE
+    23   Database schema + seed data (10 tables)              DONE
+    24   Loading skeletons & premium UI                       DONE
+    25   APPLICATION LIFECYCLE TRACKING                       DONE
+    26   RECRUITER WEIGHT CUSTOMIZER                          DONE
+    27   BULK CV UPLOAD (ZIP)                                 DONE
+    28   GROQ LLM AI Insights                                 DONE
+    29   AI Career Roadmap (Groq-powered)                      DONE
+    30   Merged candidates view                               DONE
+    31   Clickable stats cards                                DONE
+    32   Full Profile Page (editable, CV, career selector)     DONE
+    33   Advanced filtering & analytics                       PENDING
+
+    TOTAL: 32 done | 1 pending
+
+
+================================================================================
+SLIDE 5 — COMPLETED FUNCTIONALITY
+================================================================================
+
+  BACKEND (Express.js):
+  - JWT authentication (register/login for users & organisations)
+  - CV upload via multer, forwarded to NLP service
+  - Job posting with apply-to-analyze matching
+  - Ranked candidate retrieval per job vacancy
+  - Email notifications via Nodemailer (Gmail SMTP)
+  - WebSocket notifications via Socket.io
+  - CSV export for shortlisted candidates
+  - Security: helmet, rate limiting, CORS, bcrypt
+  - Career recommendations with skill tips
+  - Application lifecycle (shortlist -> interview -> hire/reject)
+  - Bulk CV upload (ZIP extraction + batch NLP processing)
+  - Custom recruiter weights stored per job, passed to NLP
+  - Groq LLM integration for AI-powered match explanations
+
+  NLP SERVICE (Python/FastAPI):
+  - PDF & DOCX text extraction (pdfplumber, python-docx)
+  - Text cleaning: lemmatization, stop word removal (spaCy)
+  - Skill extraction (80+ hardcoded skills dictionary)
+  - Named Entity Recognition (spaCy, 4 entity types)
+  - Section detection (skills, projects, experience, education, summary)
+  - SVM resume classifier (LinearSVC, 24 categories, ~73% accuracy)
+  - TF-IDF vectorization (15,000 features, n-gram range 1-3)
+  - Sentence Transformer semantic matching (all-MiniLM-L6-v2, 384-dim)
+  - Composite scoring algorithm (40% section + 60% skill overlap)
+
+  FRONTEND (React + Vite + Tailwind):
+  - Premium flat-solid UI design (indigo palette, consistent styling)
+  - Login/Register with role selection cards
+  - Job seeker dashboard with tabs (Applications, All Jobs, Career Tips, AI Career Roadmap)
+  - Organisation dashboard with merged candidate view
+  - Clickable stats cards with filtering
+  - Full Profile page with editable details, CV preview, career selector
+  - CV upload with drag-and-drop + progress bar
+  - Post Job form with weight customizer
+  - Bulk CV upload with result summary
+  - AI Insights button for LLM explanations
+  - AI Career Roadmap tab (Groq-powered personalized learning)
+  - Loading skeletons and toast notifications
+
+
+================================================================================
+SLIDE 6 — REMAINING FUNCTIONALITY
+================================================================================
+
+  FEATURE 1: Advanced Filtering & Analytics
+  -----------------------------------------
+  Description:
+    - Filter candidates by experience range, location, education level
+    - Visual charts: skills distribution, score trends, in-demand skills
+    - Date range filter for applications
+
+  Estimated Effort: 16-24 hours
+  Dependencies: Chart.js or Recharts library, additional DB queries
+
+  TOTAL REMAINING EFFORT: 16-24 hours (approximately 2-3 days full-time)
+
+
+================================================================================
+SLIDE 7 — PIE CHART: COMPLETED vs REMAINING
+================================================================================
+
+  (Display as a pie chart in your presentation software)
+
+  +----------------------------------+
+  |        COMPLETED vs REMAINING    |
+  |     =========================    |
+  |                                  |
+  |            █████████             |
+  |         ██  97%     ██          |
+  |        █   COMPLETED   █         |
+  |        █               █         |
+  |        █  3%           █         |
+  |        █   REMAINING   █         |
+  |         ██           ██          |
+  |            █████████             |
+  |                                  |
+  |  32 features completed           |
+  |  1 feature remaining             |
+  |  Total: 33 features              |
+  +----------------------------------+
+
+  Chart Data:
+  - Completed: 32 features (97%)
+  - Remaining: 1 feature (3%)
+
+  VISUAL SUGGESTION:
+    Create a donut/ring chart:
+      Large arc: 349.2 degrees (blue/green gradient) — Completed
+      Small arc: 10.8 degrees (orange/red) — Remaining
+
+    Center text: "97%"
+
+
+================================================================================
+SLIDE 8 — ESTIMATED TIME TO COMPLETE REMAINING FUNCTIONALITY
+================================================================================
+
+  +---------------------+-----------------------+------------------+
+  | Feature             | Estimated Effort      | Dependencies     |
+  +---------------------+-----------------------+------------------+
+  | Advanced            | 16-24 hours           | Chart.js,        |
+  | Filtering &         | (2-3 days full-time)  | additional DB    |
+  | Analytics           |                       | query endpoints  |
+  +---------------------+-----------------------+------------------+
+  | TOTAL               | 16-24 hours           | Can be done by   |
+  |                     | (2-3 days full-time)  | one developer    |
+  +---------------------+-----------------------+------------------+
+
+  Timeline:
+    Week 1: Advanced Filtering & Analytics (100% done)
+    Week 1: Integration testing and bug fixes
+
+
+================================================================================
+SLIDE 9 — PROJECT DEMONSTRATION
+================================================================================
+
+  DEMO FLOW (Run in order):
+
+  STEP 1 — Show Architecture
+    Open 3 terminals to show services running:
+    Terminal 1: backend -> npm run dev (port 3000)
+    Terminal 2: nlp-service -> uvicorn main:app --reload (port 8000)
+    Terminal 3: frontend -> npm run dev (port 5173)
+
+  STEP 2 — Job Seeker Flow
+    a) Register a new account as "Job Seeker"
+       - Name: Demo User, Email: demo@test.com, Password: demo123456
+       - Show JWT token is returned
+
+    b) Upload CV (use a sample PDF resume)
+       - Show drag-and-drop interface
+       - Show progress bar
+       - Show success toast
+
+    c) Browse "All Jobs" tab
+       - Show all available jobs with company names
+       - Show required skills badges
+
+    d) Click "Apply Now" on a job
+       - Show loading state
+       - Show match score toast popup
+       - Show match result in "My Applications" tab
+
+    e) Click "AI Insights" on a match
+       - Show loading, then explanation panel
+       - Show Llama 3 powered analysis
+
+    f) Show "Career Tips" tab
+       - Show skill development recommendations
+
+    g) Show "AI Career Roadmap" tab
+       - Show profile career selector if not set
+       - Generate personalized learning roadmap
+       - Show match analysis (strengths, gaps)
+       - Show short/medium/long-term roadmap steps
+       - Show milestone tracking
+       - Show learning resources grid
+
+    h) Click Profile icon -> show full Profile page
+       - Show editable name, email, career selector
+       - Show CV preview with download
+       - Show extracted skills grid
+       - Change password section
+
+  STEP 3 — Organisation Flow
+    a) Logout, login as org (technepal@test.com / test123456)
+
+    b) Show dashboard with stats:
+       - Job Postings count
+       - Eligible Candidates (clickable -> filters to eligible)
+       - Total Applicants (clickable -> shows all)
+
+    c) Post a new job
+       - Show form with title, description, employment type
+       - Show weight sliders for recruiter customization
+
+    d) Click a job -> show candidates
+       - Show merged view (both auto-matched and applied)
+       - Show score badges, missing skills
+       - Show "Auto-matched" vs "Applied" badges
+
+    e) Change applicant status
+       - Shortlist -> Interview -> Hire
+       - Show toast notification
+       - Show email notification (if SMTP configured)
+
+  STEP 4 — Bulk Upload (Optional Demo)
+    a) Upload a ZIP file with multiple CVs
+    b) Show processing summary
+    c) Show results in "Bulk CVs" tab
+
+  STEP 5 — WebSocket Real-time Demo
+    a) Open two browser windows side-by-side
+    b) Job seeker in one, organisation in another
+    c) Job seeker applies -> org gets instant toast notification
+    d) Org changes status -> seeker gets instant notification
+
+
+================================================================================
+SYSTEM REQUIREMENTS (PC Specifications)
+================================================================================
+
+  MINIMUM (Development):
+  - CPU: Intel Core i3 / AMD Ryzen 3
+  - RAM: 8 GB (4 GB free after OS)
+  - Storage: 10 GB free
+  - OS: Windows 10/11, Ubuntu 20.04+, macOS 12+
+  - Internet: Required for Supabase + Groq API
+  - Python 3.11+, Node.js 20+
+
+  RECOMMENDED (Smooth Development):
+  - CPU: Intel Core i5 / AMD Ryzen 5 (10th gen+)
+  - RAM: 16 GB (8 GB free after OS)
+  - Storage: 20 GB free SSD
+  - OS: Ubuntu 22.04 LTS or Windows 11
+  - Internet: Broadband (10+ Mbps)
+
+  DEPLOYMENT (Production VPS):
+  - CPU: 2 vCPUs
+  - RAM: 2 GB minimum, 4 GB recommended
+  - Storage: 20 GB SSD
+  - OS: Ubuntu 22.04 LTS
+  - Nginx, PM2, Certbot
+  - Groq API (free tier, no GPU needed)
+
+
+================================================================================
+EXPERT ANALYSIS — System Strengths & Improvements
+================================================================================
+
+  STRENGTHS:
+  1. Clean microservices architecture (3 independent services)
+  2. Smart hybrid matching (semantic + skill overlap)
+  3. Apply-to-analyze flow (efficient, on-demand)
+  4. Real-time WebSocket + email notifications
+  5. Premium flat-solid UI design (consistent indigo palette)
+  6. LLM integration for AI insights (Groq Llama 3)
+  7. Bulk CV upload for organisations
+  8. Application lifecycle tracking
+
+  WEAKNESSES:
+  1. Dictionary-based skill detection (only 80+ skills)
+  2. No unit/integration tests
+  3. No fallback if NLP service is down
+  4. No caching (recomputes everything every time)
+  5. No Docker setup (3-terminal startup)
+
+  RECOMMENDATIONS:
+  - Replace skill extraction with LLM-based approach (V2)
+  - Add Docker Compose for one-command setup
+  - Add Redis caching for embeddings
+  - Add queue-based NLP processing (Bull/RabbitMQ)
+  - Add OAuth login (Google, LinkedIn)
+
+================================================================================
+  END OF PRESENTATION_CONTENT.txt
+================================================================================

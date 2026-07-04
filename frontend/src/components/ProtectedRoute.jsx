@@ -9,12 +9,18 @@ function ProtectedRoute({ children, allowedRole }) {
     return <Navigate to="/login" replace />;
   }
 
-  // Wrong role → redirect to their correct dashboard
-  if (allowedRole && user.user_type !== allowedRole) {
-    if (user.user_type === "user") {
-      return <Navigate to="/dashboard/jobseeker" replace />;
-    } else {
-      return <Navigate to="/dashboard/organisation" replace />;
+  // Check role access — supports both single role and array of roles
+  if (allowedRole) {
+    const allowedRoles = Array.isArray(allowedRole)
+      ? allowedRole
+      : [allowedRole];
+    if (!allowedRoles.includes(user.user_type)) {
+      // Redirect to their correct dashboard
+      if (user.user_type === "user") {
+        return <Navigate to="/dashboard/jobseeker" replace />;
+      } else {
+        return <Navigate to="/dashboard/organisation" replace />;
+      }
     }
   }
 
