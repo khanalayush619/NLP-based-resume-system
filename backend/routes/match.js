@@ -66,12 +66,11 @@ router.post("/trigger", auth, async (req, res) => {
             }
           },
         );
-
         matchResult = matchResponse.data;
       } catch (matchErr) {
         console.warn("Python matching offline. Running local matching fallback for trigger:", matchErr.message);
         const nlpFallback = require("../utils/nlpFallback");
-        
+
         const w_skills = job.weight_skills || 0.25;
         const w_projects = job.weight_projects || 0.4;
         const w_experience = job.weight_experience || 0.2;
@@ -123,7 +122,8 @@ router.post("/trigger", auth, async (req, res) => {
         };
       }
 
-        // Check if match already exists
+      // Store result in DB
+      try {
         const existingMatchQuery = `
           SELECT * FROM match_results
           WHERE user_id = $1 AND vacancy_id = $2
@@ -134,13 +134,11 @@ router.post("/trigger", auth, async (req, res) => {
         ]);
 
         if (existingMatch.rows.length === 0) {
-          // Insert new match result
           const matchQuery = `
             INSERT INTO match_results (user_id, vacancy_id, cosine_score, composite_score, missing_skills, is_eligible, created_at)
             VALUES ($1, $2, $3, $4, $5, $6, NOW())
             RETURNING match_id
           `;
-
           await pool.query(matchQuery, [
             cv.user_id,
             vacancy_id,
@@ -151,8 +149,8 @@ router.post("/trigger", auth, async (req, res) => {
           ]);
           matchCount++;
         }
-      } catch (matchError) {
-        console.error("Error matching CV:", matchError);
+      } catch (dbError) {
+        console.error("Error saving match result for CV:", dbError);
       }
     }
 

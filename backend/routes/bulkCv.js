@@ -218,96 +218,95 @@ router.post(
           // Match against all active jobs
           let jobMatches = [];
           for (const job of activeJobs) {
-            let matchResult;
             try {
-              const matchResponse = await axios.post(
-                `${pythonServiceUrl}/api/match`,
-                {
-                  cv_text: parsedData.raw_text,
-                  skills: parsedData.skills || [],
-                  job_description: job.description,
-                  required_skills: job.required_skills || [],
-                  weights: {
-                    skills: job.weight_skills || 0.25,
-                    projects: job.weight_projects || 0.4,
-                    experience: job.weight_experience || 0.2,
-                    education: job.weight_education || 0.15,
-                    skillmatch: job.weight_skillmatch || 0.6,
-                    sections: job.weight_sections || 0.4,
+              let matchResult;
+              try {
+                const matchResponse = await axios.post(
+                  `${pythonServiceUrl}/api/match`,
+                  {
+                    cv_text: parsedData.raw_text,
+                    skills: parsedData.skills || [],
+                    job_description: job.description,
+                    required_skills: job.required_skills || [],
+                    weights: {
+                      skills: job.weight_skills || 0.25,
+                      projects: job.weight_projects || 0.4,
+                      experience: job.weight_experience || 0.2,
+                      education: job.weight_education || 0.15,
+                      skillmatch: job.weight_skillmatch || 0.6,
+                      sections: job.weight_sections || 0.4,
+                    },
                   },
-                },
-              );
+                );
+                matchResult = matchResponse.data;
+              } catch (pyErr) {
+                console.warn("Python matching offline. Running local matching fallback:", pyErr.message);
+                const nlpFallback = require("../utils/nlpFallback");
 
-              matchResult = matchResponse.data;
-            } catch (matchErr) {
-              console.warn("Python matching offline. Running local matching fallback:", matchErr.message);
-              const nlpFallback = require("../utils/nlpFallback");
-              
-              const w_skills = job.weight_skills || 0.25;
-              const w_projects = job.weight_projects || 0.4;
-              const w_experience = job.weight_experience || 0.2;
-              const w_education = job.weight_education || 0.15;
-              const w_sections = job.weight_sections || 0.4;
-              const w_skillmatch = job.weight_skillmatch || 0.6;
+                const w_skills = job.weight_skills || 0.25;
+                const w_projects = job.weight_projects || 0.4;
+                const w_experience = job.weight_experience || 0.2;
+                const w_education = job.weight_education || 0.15;
+                const w_sections = job.weight_sections || 0.4;
+                const w_skillmatch = job.weight_skillmatch || 0.6;
 
-              const sections = nlpFallback.extractSections(parsedData.raw_text);
+                const sections = nlpFallback.extractSections(parsedData.raw_text);
 
-              const skills_sim = nlpFallback.cosineSimilarity(sections.skills, job.description);
-              const projects_sim = nlpFallback.cosineSimilarity(sections.projects, job.description);
-              const exp_sim = nlpFallback.cosineSimilarity(sections.experience, job.description);
-              const education_sim = nlpFallback.cosineSimilarity(sections.education, job.description);
-              const summary_sim = nlpFallback.cosineSimilarity(sections.summary, job.description);
-              const full_sim = nlpFallback.cosineSimilarity(parsedData.raw_text, job.description);
+                const skills_sim = nlpFallback.cosineSimilarity(sections.skills, job.description);
+                const projects_sim = nlpFallback.cosineSimilarity(sections.projects, job.description);
+                const exp_sim = nlpFallback.cosineSimilarity(sections.experience, job.description);
+                const education_sim = nlpFallback.cosineSimilarity(sections.education, job.description);
+                const summary_sim = nlpFallback.cosineSimilarity(sections.summary, job.description);
+                const full_sim = nlpFallback.cosineSimilarity(parsedData.raw_text, job.description);
 
-              let section_score = (
-                skills_sim * w_skills +
-                projects_sim * w_projects +
-                exp_sim * w_experience +
-                education_sim * w_education +
-                summary_sim * (1.0 - w_skills - w_projects - w_experience - w_education)
-              );
+                let section_score = (
+                  skills_sim * w_skills +
+                  projects_sim * w_projects +
+                  exp_sim * w_experience +
+                  education_sim * w_education +
+                  summary_sim * (1.0 - w_skills - w_projects - w_experience - w_education)
+                );
 
-              if (section_score < 0.01) {
-                section_score = full_sim;
+                if (section_score < 0.01) {
+                  section_score = full_sim;
+                }
+
+                const cv_skills_lower = (parsedData.skills || []).map(s => s.toLowerCase());
+                const req_skills_lower = (job.required_skills || []).map(s => s.toLowerCase());
+
+                let skill_overlap = 1.0;
+                let missing_skills = [];
+
+                if (req_skills_lower.length > 0) {
+                  const matchedSkills = req_skills_lower.filter(s => cv_skills_lower.includes(s));
+                  skill_overlap = matchedSkills.length / req_skills_lower.length;
+                  missing_skills = req_skills_lower.filter(s => !cv_skills_lower.includes(s));
+                }
+
+                const composite_score = (section_score * w_sections) + (skill_overlap * w_skillmatch);
+                const is_eligible = composite_score >= 0.65;
+
+                matchResult = {
+                  cosine_similarity: full_sim,
+                  final_score: composite_score,
+                  missing_skills: missing_skills,
+                  is_eligible: is_eligible
+                };
               }
 
-              const cv_skills_lower = (parsedData.skills || []).map(s => s.toLowerCase());
-              const req_skills_lower = (job.required_skills || []).map(s => s.toLowerCase());
-
-              let skill_overlap = 1.0;
-              let missing_skills = [];
-
-              if (req_skills_lower.length > 0) {
-                const matchedSkills = req_skills_lower.filter(s => cv_skills_lower.includes(s));
-                skill_overlap = matchedSkills.length / req_skills_lower.length;
-                missing_skills = req_skills_lower.filter(s => !cv_skills_lower.includes(s));
-              }
-
-              const composite_score = (section_score * w_sections) + (skill_overlap * w_skillmatch);
-              const is_eligible = composite_score >= 0.65;
-
-              matchResult = {
-                cosine_similarity: full_sim,
-                final_score: composite_score,
-                missing_skills: missing_skills,
-                is_eligible: is_eligible
-              };
-            }
-
-              // Save match result (no user_id, so use org_id context)
-              // We store matches linked to the org for later viewing
+              // Save match result
               const matchQuery = `
-              INSERT INTO match_results (user_id, vacancy_id, cosine_score, composite_score, missing_skills, is_eligible, created_at)
-              VALUES ($1, $2, $3, $4, $5, $6, NOW())
-              ON CONFLICT (user_id, vacancy_id)
-              DO UPDATE SET
-                cosine_score = EXCLUDED.cosine_score,
-                composite_score = EXCLUDED.composite_score,
-                missing_skills = EXCLUDED.missing_skills,
-                is_eligible = EXCLUDED.is_eligible,
-                created_at = NOW()
-              RETURNING match_id
-            `;
+                INSERT INTO match_results (user_id, vacancy_id, cosine_score, composite_score, missing_skills, is_eligible, created_at)
+                VALUES ($1, $2, $3, $4, $5, $6, NOW())
+                ON CONFLICT (user_id, vacancy_id)
+                DO UPDATE SET
+                  cosine_score = EXCLUDED.cosine_score,
+                  composite_score = EXCLUDED.composite_score,
+                  missing_skills = EXCLUDED.missing_skills,
+                  is_eligible = EXCLUDED.is_eligible,
+                  created_at = NOW()
+                RETURNING match_id
+              `;
 
               await pool.query(matchQuery, [
                 tempUserId,
