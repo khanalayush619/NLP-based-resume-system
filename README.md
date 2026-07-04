@@ -45,8 +45,8 @@ Three servers run simultaneously on your machine, all connecting to one shared S
 - [x] Job seeker dashboard with match scores
 - [x] Organisation dashboard with ranked candidates
 - [x] Career recommendations panel
-- [ ] CSV export for shortlist
-- [ ] UI/UX polish
+- [x] CSV export for shortlist
+- [x] UI/UX polish
 
 ---
 
